@@ -1,0 +1,42 @@
+version: '3.9'
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: rpc_orbit_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-rpc_orbit}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-rpc_orbit_secret}
+      POSTGRES_DB: ${POSTGRES_DB:-rpc_orbit_db}
+    ports:
+      - '5432:5432'
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  api:
+    build:
+      context: ./api
+      dockerfile: Dockerfile
+    container_name: rpc_orbit_api
+    restart: unless-stopped
+    depends_on:
+      - postgres
+    ports:
+      - '3000:3000'
+    env_file:
+      - ./api/.env
+
+  web:
+    build:
+      context: ./web
+      dockerfile: Dockerfile
+    container_name: rpc_orbit_web
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - '5173:80'
+
+volumes:
+  pgdata:

@@ -1,0 +1,33 @@
+{
+  "expo": {
+    "name": "RPC Orbit",
+    "slug": "rpc-orbit",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.rpcorbit.app",
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "Allow RPC Orbit to access your location for attendance punch-in and punch-out."
+      }
+    },
+    "android": {
+      "package": "com.rpcorbit.app",
+      "permissions": [
+        "ACCESS_FINE_LOCATION",
+        "ACCESS_COARSE_LOCATION"
+      ]
+    },
+    "plugins": [
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Allow RPC Orbit to access your location for attendance punch-in and punch-out."
+        }
+      ],
+      "expo-asset"
+    ]
+  }
+}
