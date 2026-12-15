@@ -236,6 +236,30 @@ let AttendanceService = class AttendanceService {
     createGeofence(dto) {
         return this.prisma.geofenceLocation.create({ data: dto });
     }
+    async updateGeofence(id, dto) {
+        const existing = await this.prisma.geofenceLocation.findUnique({ where: { id } });
+        if (!existing) {
+            throw new common_1.NotFoundException('Geofence location not found');
+        }
+        return this.prisma.geofenceLocation.update({
+            where: { id },
+            data: dto,
+        });
+    }
+    async deleteGeofence(id) {
+        const existing = await this.prisma.geofenceLocation.findUnique({ where: { id } });
+        if (!existing) {
+            throw new common_1.NotFoundException('Geofence location not found');
+        }
+        await this.prisma.$transaction([
+            this.prisma.attendanceRecord.updateMany({
+                where: { geofenceId: id },
+                data: { geofenceId: null },
+            }),
+            this.prisma.geofenceLocation.delete({ where: { id } }),
+        ]);
+        return { deleted: true, id };
+    }
     getWeeklyOffs() {
         return this.prisma.weeklyOffConfig.findMany({ orderBy: { dayOfWeek: 'asc' } });
     }

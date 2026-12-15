@@ -13,6 +13,7 @@ import {
   PunchOutDto,
   SubmitDailyWorkStatusDto,
   CreateGeofenceDto,
+  UpdateGeofenceDto,
   RequestCorrectionDto,
   RequestWfhDto,
 } from './dto/attendance.dto';
@@ -286,6 +287,32 @@ export class AttendanceService {
 
   createGeofence(dto: CreateGeofenceDto) {
     return this.prisma.geofenceLocation.create({ data: dto });
+  }
+
+  async updateGeofence(id: string, dto: UpdateGeofenceDto) {
+    const existing = await this.prisma.geofenceLocation.findUnique({ where: { id } });
+    if (!existing) {
+      throw new NotFoundException('Geofence location not found');
+    }
+    return this.prisma.geofenceLocation.update({
+      where: { id },
+      data: dto,
+    });
+  }
+
+  async deleteGeofence(id: string) {
+    const existing = await this.prisma.geofenceLocation.findUnique({ where: { id } });
+    if (!existing) {
+      throw new NotFoundException('Geofence location not found');
+    }
+    await this.prisma.$transaction([
+      this.prisma.attendanceRecord.updateMany({
+        where: { geofenceId: id },
+        data: { geofenceId: null },
+      }),
+      this.prisma.geofenceLocation.delete({ where: { id } }),
+    ]);
+    return { deleted: true, id };
   }
 
   // Weekly Off Config (Admin-configurable)

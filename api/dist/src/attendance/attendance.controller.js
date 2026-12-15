@@ -51,6 +51,12 @@ let AttendanceController = class AttendanceController {
     createGeofence(dto) {
         return this.attendanceService.createGeofence(dto);
     }
+    updateGeofence(id, dto) {
+        return this.attendanceService.updateGeofence(id, dto);
+    }
+    deleteGeofence(id) {
+        return this.attendanceService.deleteGeofence(id);
+    }
     getWeeklyOffs() {
         return this.attendanceService.getWeeklyOffs();
     }
@@ -141,6 +147,23 @@ __decorate([
     __metadata("design:paramtypes", [attendance_dto_1.CreateGeofenceDto]),
     __metadata("design:returntype", void 0)
 ], AttendanceController.prototype, "createGeofence", null);
+__decorate([
+    (0, common_1.Patch)('geofences/:id'),
+    (0, roles_decorator_1.Roles)(client_1.UserRole.SUPER_ADMIN, client_1.UserRole.ADMIN_HR),
+    __param(0, (0, common_1.Param)('id')),
+    __param(1, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String, attendance_dto_1.UpdateGeofenceDto]),
+    __metadata("design:returntype", void 0)
+], AttendanceController.prototype, "updateGeofence", null);
+__decorate([
+    (0, common_1.Delete)('geofences/:id'),
+    (0, roles_decorator_1.Roles)(client_1.UserRole.SUPER_ADMIN, client_1.UserRole.ADMIN_HR),
+    __param(0, (0, common_1.Param)('id')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String]),
+    __metadata("design:returntype", void 0)
+], AttendanceController.prototype, "deleteGeofence", null);
 __decorate([
     (0, common_1.Get)('weekly-offs'),
     __metadata("design:type", Function),

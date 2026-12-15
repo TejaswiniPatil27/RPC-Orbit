@@ -22,6 +22,15 @@ export declare class CreateGeofenceDto {
     radiusMeters?: number;
     isOffice?: boolean;
 }
+export declare class UpdateGeofenceDto {
+    name?: string;
+    address?: string;
+    latitude?: number;
+    longitude?: number;
+    radiusMeters?: number;
+    isOffice?: boolean;
+    isActive?: boolean;
+}
 export declare class RequestCorrectionDto {
     date: string;
     requestedPunchIn?: string;

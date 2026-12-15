@@ -9,7 +9,7 @@ var __metadata = (this && this.__metadata) || function (k, v) {
     if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.RequestWfhDto = exports.RequestCorrectionDto = exports.CreateGeofenceDto = exports.SubmitDailyWorkStatusDto = exports.PunchOutDto = exports.PunchInDto = void 0;
+exports.RequestWfhDto = exports.RequestCorrectionDto = exports.UpdateGeofenceDto = exports.CreateGeofenceDto = exports.SubmitDailyWorkStatusDto = exports.PunchOutDto = exports.PunchInDto = void 0;
 const class_validator_1 = require("class-validator");
 const swagger_1 = require("@nestjs/swagger");
 const client_1 = require("@prisma/client");
@@ -117,6 +117,51 @@ __decorate([
     (0, class_validator_1.IsBoolean)(),
     __metadata("design:type", Boolean)
 ], CreateGeofenceDto.prototype, "isOffice", void 0);
+class UpdateGeofenceDto {
+    name;
+    address;
+    latitude;
+    longitude;
+    radiusMeters;
+    isOffice;
+    isActive;
+}
+exports.UpdateGeofenceDto = UpdateGeofenceDto;
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsString)(),
+    __metadata("design:type", String)
+], UpdateGeofenceDto.prototype, "name", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsString)(),
+    __metadata("design:type", String)
+], UpdateGeofenceDto.prototype, "address", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsNumber)(),
+    __metadata("design:type", Number)
+], UpdateGeofenceDto.prototype, "latitude", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsNumber)(),
+    __metadata("design:type", Number)
+], UpdateGeofenceDto.prototype, "longitude", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsInt)(),
+    __metadata("design:type", Number)
+], UpdateGeofenceDto.prototype, "radiusMeters", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsBoolean)(),
+    __metadata("design:type", Boolean)
+], UpdateGeofenceDto.prototype, "isOffice", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsBoolean)(),
+    __metadata("design:type", Boolean)
+], UpdateGeofenceDto.prototype, "isActive", void 0);
 class RequestCorrectionDto {
     date;
     requestedPunchIn;

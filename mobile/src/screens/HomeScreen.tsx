@@ -20,6 +20,11 @@ export const HomeScreen: React.FC = () => {
   const [workModalVisible, setWorkModalVisible] = useState(false);
   const [workSummary, setWorkSummary] = useState('');
   const [tasksCompleted, setTasksCompleted] = useState('');
+  const [correctionModalVisible, setCorrectionModalVisible] = useState(false);
+  const [corrDate, setCorrDate] = useState(new Date().toISOString().slice(0, 10));
+  const [corrPunchIn, setCorrPunchIn] = useState('');
+  const [corrPunchOut, setCorrPunchOut] = useState('');
+  const [corrReason, setCorrReason] = useState('');
   const [loading, setLoading] = useState(false);
 
   const loadToday = async () => {
@@ -136,6 +141,51 @@ export const HomeScreen: React.FC = () => {
     }
   };
 
+  const handleSubmitCorrection = async () => {
+    const dateVal = corrDate.trim();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dateVal)) {
+      Alert.alert('Invalid Date', 'Please enter the date in YYYY-MM-DD format.');
+      return;
+    }
+    const timeRegex = /^([01]\d|2[0-3]):[0-5]\d$/;
+    if (corrPunchIn.trim() && !timeRegex.test(corrPunchIn.trim())) {
+      Alert.alert('Invalid Punch-In Time', 'Use 24-hour HH:MM format (e.g. 10:00).');
+      return;
+    }
+    if (corrPunchOut.trim() && !timeRegex.test(corrPunchOut.trim())) {
+      Alert.alert('Invalid Punch-Out Time', 'Use 24-hour HH:MM format (e.g. 18:30).');
+      return;
+    }
+    if (!corrReason.trim()) {
+      Alert.alert('Required', 'Please enter a reason for the attendance correction.');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      await api.post('/attendance/corrections', {
+        date: dateVal,
+        requestedPunchIn: corrPunchIn.trim()
+          ? new Date(`${dateVal}T${corrPunchIn.trim()}:00`).toISOString()
+          : undefined,
+        requestedPunchOut: corrPunchOut.trim()
+          ? new Date(`${dateVal}T${corrPunchOut.trim()}:00`).toISOString()
+          : undefined,
+        reason: corrReason.trim(),
+      });
+      setCorrectionModalVisible(false);
+      setCorrPunchIn('');
+      setCorrPunchOut('');
+      setCorrReason('');
+      Alert.alert('Submitted', 'Attendance correction request sent for HR/Admin review.');
+    } catch (err: any) {
+      const rawMessage = err.response?.data?.message || 'Failed to submit correction request';
+      Alert.alert('Error', Array.isArray(rawMessage) ? rawMessage.join('\n') : String(rawMessage));
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const handlePunchOut = async () => {
     if (!todayRecord?.dailyWorkStatusSubmitted) {
       Alert.alert(
@@ -226,6 +276,19 @@ export const HomeScreen: React.FC = () => {
         )}
       </View>
 
+      <View style={styles.card}>
+        <Text style={styles.sectionTitle}>Attendance Correction</Text>
+        <Text style={styles.helperText}>
+          Missed a punch-in or punch-out? Submit a correction request for HR/Admin approval.
+        </Text>
+        <TouchableOpacity
+          style={[styles.btn, styles.btnSecondary]}
+          onPress={() => setCorrectionModalVisible(true)}
+        >
+          <Text style={styles.btnText}>Request Attendance Correction</Text>
+        </TouchableOpacity>
+      </View>
+
       <Modal visible={workModalVisible} animationType="slide" transparent>
         <View style={styles.modalBackdrop}>
           <View style={styles.modalCard}>
@@ -253,6 +316,52 @@ export const HomeScreen: React.FC = () => {
               <TouchableOpacity
                 style={[styles.btn, styles.btnPrimary, { flex: 1 }]}
                 onPress={handleSubmitWorkStatus}
+              >
+                <Text style={styles.btnText}>Submit</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
+      <Modal visible={correctionModalVisible} animationType="slide" transparent>
+        <View style={styles.modalBackdrop}>
+          <View style={styles.modalCard}>
+            <Text style={styles.sectionTitle}>Request Attendance Correction</Text>
+            <TextInput
+              style={styles.input}
+              placeholder="Date (YYYY-MM-DD)"
+              value={corrDate}
+              onChangeText={setCorrDate}
+            />
+            <TextInput
+              style={styles.input}
+              placeholder="Requested Punch-In (HH:MM, optional)"
+              value={corrPunchIn}
+              onChangeText={setCorrPunchIn}
+            />
+            <TextInput
+              style={styles.input}
+              placeholder="Requested Punch-Out (HH:MM, optional)"
+              value={corrPunchOut}
+              onChangeText={setCorrPunchOut}
+            />
+            <TextInput
+              style={[styles.input, { height: 80, textAlignVertical: 'top' }]}
+              multiline
+              placeholder="Reason for correction..."
+              value={corrReason}
+              onChangeText={setCorrReason}
+            />
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              <TouchableOpacity
+                style={[styles.btn, { flex: 1, backgroundColor: '#94A3B8' }]}
+                onPress={() => setCorrectionModalVisible(false)}
+              >
+                <Text style={styles.btnText}>Cancel</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.btn, styles.btnPrimary, { flex: 1 }]}
+                onPress={handleSubmitCorrection}
               >
                 <Text style={styles.btnText}>Submit</Text>
               </TouchableOpacity>
@@ -289,6 +398,7 @@ const styles = StyleSheet.create({
   btnText: { color: '#FFFFFF', fontWeight: '600', fontSize: 14 },
   statusBox: { gap: 6 },
   statusLine: { fontSize: 14, color: '#334155' },
+  helperText: { fontSize: 13, color: '#64748B', marginBottom: 8 },
   modalBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', padding: 20 },
   modalCard: { backgroundColor: '#FFFFFF', borderRadius: 14, padding: 20 },
   loaderBackdrop: {

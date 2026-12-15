@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { MapPin, Check, X } from 'lucide-react';
+import { MapPin, Check, X, Pencil, Trash2 } from 'lucide-react';
 import { api } from '../api/client';
 
 export const AttendancePage: React.FC = () => {
@@ -7,7 +7,9 @@ export const AttendancePage: React.FC = () => {
   const [records, setRecords] = useState<any[]>([]);
   const [corrections, setCorrections] = useState<any[]>([]);
   const [geofences, setGeofences] = useState<any[]>([]);
-  const [gfForm, setGfForm] = useState({ name: '', latitude: '', longitude: '', radiusMeters: '200' });
+  const [gfForm, setGfForm] = useState({ name: '', latitude: '', longitude: '', radiusMeters: '200', isActive: true });
+  const [editingGfId, setEditingGfId] = useState<string | null>(null);
+  const [gfError, setGfError] = useState<string | null>(null);
 
   const load = async () => {
     const [attRes, corrRes, gfRes] = await Promise.all([
@@ -29,16 +31,61 @@ export const AttendancePage: React.FC = () => {
     load();
   };
 
-  const addGeofence = async (e: React.FormEvent) => {
+  const resetGfForm = () => {
+    setEditingGfId(null);
+    setGfError(null);
+    setGfForm({ name: '', latitude: '', longitude: '', radiusMeters: '200', isActive: true });
+  };
+
+  const startEditGeofence = (gf: any) => {
+    setEditingGfId(gf.id);
+    setGfError(null);
+    setGfForm({
+      name: gf.name ?? '',
+      latitude: String(gf.latitude ?? ''),
+      longitude: String(gf.longitude ?? ''),
+      radiusMeters: String(gf.radiusMeters ?? 200),
+      isActive: gf.isActive !== false,
+    });
+  };
+
+  const saveGeofence = async (e: React.FormEvent) => {
     e.preventDefault();
-    await api.post('/attendance/geofences', {
-      name: gfForm.name,
+    setGfError(null);
+    const payload = {
+      name: gfForm.name.trim(),
       latitude: Number(gfForm.latitude),
       longitude: Number(gfForm.longitude),
       radiusMeters: Number(gfForm.radiusMeters),
-    });
-    setGfForm({ name: '', latitude: '', longitude: '', radiusMeters: '200' });
-    load();
+    };
+    try {
+      if (editingGfId) {
+        await api.patch(`/attendance/geofences/${editingGfId}`, {
+          ...payload,
+          isActive: gfForm.isActive,
+        });
+      } else {
+        await api.post('/attendance/geofences', payload);
+      }
+      resetGfForm();
+      load();
+    } catch (err: any) {
+      setGfError(err?.response?.data?.message || 'Failed to save geofence location');
+    }
+  };
+
+  const deleteGeofence = async (gf: any) => {
+    if (!window.confirm(`Delete geofence "${gf.name}"?`)) return;
+    setGfError(null);
+    try {
+      await api.delete(`/attendance/geofences/${gf.id}`);
+      if (editingGfId === gf.id) {
+        resetGfForm();
+      }
+      load();
+    } catch (err: any) {
+      setGfError(err?.response?.data?.message || 'Failed to delete geofence location');
+    }
   };
 
   return (
@@ -144,15 +191,50 @@ export const AttendancePage: React.FC = () => {
           </h3>
           <ul className="space-y-2 text-sm">
             {geofences.map((gf) => (
-              <li key={gf.id} className="flex justify-between py-1.5 border-b border-slate-100">
-                <span className="font-medium">{gf.name}</span>
-                <span className="text-xs text-slate-500">
-                  {gf.latitude}, {gf.longitude} ({gf.radiusMeters}m)
-                </span>
+              <li
+                key={gf.id}
+                className={`flex items-center justify-between gap-2 py-1.5 px-2 rounded border-b border-slate-100 ${
+                  editingGfId === gf.id ? 'bg-blue-50/70' : ''
+                }`}
+              >
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className={`font-medium truncate ${gf.isActive === false ? 'text-slate-400 line-through' : ''}`}>
+                    {gf.name}
+                  </span>
+                  {gf.isActive === false && (
+                    <span className="px-1.5 py-0.5 text-[10px] rounded bg-slate-100 text-slate-500">
+                      Inactive
+                    </span>
+                  )}
+                </div>
+                <div className="flex items-center gap-3 shrink-0">
+                  <span className="text-xs text-slate-500">
+                    {gf.latitude}, {gf.longitude} ({gf.radiusMeters}m)
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => startEditGeofence(gf)}
+                    title={`Edit ${gf.name}`}
+                    className="p-1 text-slate-500 hover:text-rpc-blue hover:bg-slate-100 rounded"
+                  >
+                    <Pencil className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => deleteGeofence(gf)}
+                    title={`Delete ${gf.name}`}
+                    className="p-1 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
               </li>
             ))}
           </ul>
-          <form onSubmit={addGeofence} className="grid grid-cols-2 gap-2 pt-2">
+          {gfError && (
+            <p className="text-xs text-rose-600 bg-rose-50 px-3 py-1.5 rounded">{gfError}</p>
+          )}
+          <form onSubmit={saveGeofence} className="grid grid-cols-2 gap-2 pt-2">
             <input
               required
               placeholder="Location Name"
@@ -162,6 +244,8 @@ export const AttendancePage: React.FC = () => {
             />
             <input
               required
+              type="number"
+              step="any"
               placeholder="Latitude"
               value={gfForm.latitude}
               onChange={(e) => setGfForm({ ...gfForm, latitude: e.target.value })}
@@ -169,6 +253,8 @@ export const AttendancePage: React.FC = () => {
             />
             <input
               required
+              type="number"
+              step="any"
               placeholder="Longitude"
               value={gfForm.longitude}
               onChange={(e) => setGfForm({ ...gfForm, longitude: e.target.value })}
@@ -176,14 +262,41 @@ export const AttendancePage: React.FC = () => {
             />
             <input
               required
+              type="number"
+              min="1"
               placeholder="Radius (m)"
               value={gfForm.radiusMeters}
               onChange={(e) => setGfForm({ ...gfForm, radiusMeters: e.target.value })}
               className="px-3 py-1.5 border rounded text-sm"
             />
-            <button type="submit" className="px-3 py-1.5 bg-rpc-navy text-white rounded text-sm">
-              Add Geofence
-            </button>
+            {editingGfId ? (
+              <label className="flex items-center gap-2 px-2 text-sm text-slate-700">
+                <input
+                  type="checkbox"
+                  checked={gfForm.isActive}
+                  onChange={(e) => setGfForm({ ...gfForm, isActive: e.target.checked })}
+                />
+                Active
+              </label>
+            ) : (
+              <button type="submit" className="px-3 py-1.5 bg-rpc-navy text-white rounded text-sm">
+                Add Geofence
+              </button>
+            )}
+            {editingGfId && (
+              <div className="col-span-2 flex gap-2">
+                <button type="submit" className="flex-1 px-3 py-1.5 bg-rpc-navy text-white rounded text-sm">
+                  Save Changes
+                </button>
+                <button
+                  type="button"
+                  onClick={resetGfForm}
+                  className="px-3 py-1.5 border border-slate-300 text-slate-700 rounded text-sm hover:bg-slate-50"
+                >
+                  Cancel
+                </button>
+              </div>
+            )}
           </form>
         </div>
       </div>

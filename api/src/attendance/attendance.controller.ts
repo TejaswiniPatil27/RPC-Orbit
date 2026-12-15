@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { RequestStatus, UserRole } from '@prisma/client';
 import { AttendanceService } from './attendance.service';
@@ -7,6 +7,7 @@ import {
   PunchOutDto,
   SubmitDailyWorkStatusDto,
   CreateGeofenceDto,
+  UpdateGeofenceDto,
   RequestCorrectionDto,
   RequestWfhDto,
 } from './dto/attendance.dto';
@@ -70,6 +71,18 @@ export class AttendanceController {
   @Roles(UserRole.SUPER_ADMIN, UserRole.ADMIN_HR)
   createGeofence(@Body() dto: CreateGeofenceDto) {
     return this.attendanceService.createGeofence(dto);
+  }
+
+  @Patch('geofences/:id')
+  @Roles(UserRole.SUPER_ADMIN, UserRole.ADMIN_HR)
+  updateGeofence(@Param('id') id: string, @Body() dto: UpdateGeofenceDto) {
+    return this.attendanceService.updateGeofence(id, dto);
+  }
+
+  @Delete('geofences/:id')
+  @Roles(UserRole.SUPER_ADMIN, UserRole.ADMIN_HR)
+  deleteGeofence(@Param('id') id: string) {
+    return this.attendanceService.deleteGeofence(id);
   }
 
   @Get('weekly-offs')

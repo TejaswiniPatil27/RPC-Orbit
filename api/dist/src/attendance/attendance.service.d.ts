@@ -2,7 +2,7 @@ import { RequestStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { NotificationsService } from '../notifications/notifications.service';
-import { PunchInDto, PunchOutDto, SubmitDailyWorkStatusDto, CreateGeofenceDto, RequestCorrectionDto, RequestWfhDto } from './dto/attendance.dto';
+import { PunchInDto, PunchOutDto, SubmitDailyWorkStatusDto, CreateGeofenceDto, UpdateGeofenceDto, RequestCorrectionDto, RequestWfhDto } from './dto/attendance.dto';
 export declare class AttendanceService {
     private readonly prisma;
     private readonly audit;
@@ -241,6 +241,22 @@ export declare class AttendanceService {
         radiusMeters: number;
         isOffice: boolean;
     }, never, import("@prisma/client/runtime/library").DefaultArgs>;
+    updateGeofence(id: string, dto: UpdateGeofenceDto): Promise<{
+        id: string;
+        name: string;
+        isActive: boolean;
+        createdAt: Date;
+        updatedAt: Date;
+        address: string | null;
+        latitude: number;
+        longitude: number;
+        radiusMeters: number;
+        isOffice: boolean;
+    }>;
+    deleteGeofence(id: string): Promise<{
+        deleted: boolean;
+        id: string;
+    }>;
     getWeeklyOffs(): import(".prisma/client").Prisma.PrismaPromise<{
         id: string;
         updatedAt: Date;

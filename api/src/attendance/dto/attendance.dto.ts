@@ -58,6 +58,16 @@ export class CreateGeofenceDto {
   @IsOptional() @IsBoolean() isOffice?: boolean;
 }
 
+export class UpdateGeofenceDto {
+  @IsOptional() @IsString() name?: string;
+  @IsOptional() @IsString() address?: string;
+  @IsOptional() @IsNumber() latitude?: number;
+  @IsOptional() @IsNumber() longitude?: number;
+  @IsOptional() @IsInt() radiusMeters?: number;
+  @IsOptional() @IsBoolean() isOffice?: boolean;
+  @IsOptional() @IsBoolean() isActive?: boolean;
+}
+
 export class RequestCorrectionDto {
   @IsDateString() date: string;
   @IsOptional() @IsDateString() requestedPunchIn?: string;
