@@ -42,11 +42,11 @@ let ReportsService = class ReportsService {
                 take: 5,
             }),
         ]);
-        const present = todayRecords.filter((r) => r.status === client_1.AttendanceStatus.PRESENT).length;
         const wfh = todayRecords.filter((r) => r.status === client_1.AttendanceStatus.WORK_FROM_HOME).length;
+        const present = todayRecords.filter((r) => r.status === client_1.AttendanceStatus.PRESENT || r.status === client_1.AttendanceStatus.WORK_FROM_HOME).length;
         const onLeave = todayRecords.filter((r) => r.status === client_1.AttendanceStatus.LEAVE).length;
         const late = todayRecords.filter((r) => r.isLate).length;
-        const absent = Math.max(0, totalActiveEmployees - (present + wfh + onLeave));
+        const absent = Math.max(0, totalActiveEmployees - (present + onLeave));
         return {
             date: today,
             totalActiveEmployees,

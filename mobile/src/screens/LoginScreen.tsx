@@ -19,7 +19,14 @@ export const LoginScreen: React.FC = () => {
       const { data } = await api.post('/auth/login', { identifier: identifier.trim(), password });
       await setSession(data.accessToken, data.user);
     } catch (err: any) {
-      Alert.alert('Login Failed', err.response?.data?.message || 'Invalid credentials');
+      const rawMessage =
+        err.response?.data?.message ||
+        (err.request
+          ? `Cannot reach server at ${api.defaults.baseURL}. Make sure your phone and computer are on the same Wi-Fi network.`
+          : err.message) ||
+        'Invalid credentials';
+      const message = Array.isArray(rawMessage) ? rawMessage.join('\n') : String(rawMessage);
+      Alert.alert('Login Failed', message);
     } finally {
       setSubmitting(false);
     }

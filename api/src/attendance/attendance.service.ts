@@ -74,8 +74,12 @@ export class AttendanceService {
       }
 
       let matched = false;
+      let nearest: { name: string; distanceMeters: number; radiusMeters: number } | null = null;
       for (const gf of geofences) {
         const res = isWithinGeofence(dto.latitude, dto.longitude, gf.latitude, gf.longitude, gf.radiusMeters);
+        if (!nearest || res.distanceMeters < nearest.distanceMeters) {
+          nearest = { name: gf.name, distanceMeters: res.distanceMeters, radiusMeters: gf.radiusMeters };
+        }
         if (res.inside) {
           matched = true;
           matchedGeofenceId = gf.id;
@@ -84,8 +88,11 @@ export class AttendanceService {
       }
 
       if (!matched) {
+        const detail = nearest
+          ? ` Nearest geofence "${nearest.name}" is ${nearest.distanceMeters}m away (allowed: ${nearest.radiusMeters}m). Your GPS: ${dto.latitude.toFixed(5)}, ${dto.longitude.toFixed(5)}.`
+          : '';
         throw new BadRequestException(
-          'You are outside the allowed office/client-site geofence radius. Use Live WFH mode if working remotely.',
+          `You are outside the allowed office/client-site geofence radius.${detail} Use Live WFH mode if working remotely.`,
         );
       }
     }

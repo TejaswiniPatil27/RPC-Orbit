@@ -8,6 +8,7 @@ import {
   StyleSheet,
   Alert,
   Modal,
+  ActivityIndicator,
 } from 'react-native';
 import * as Location from 'expo-location';
 import { api } from '../api/client';
@@ -45,19 +46,31 @@ export const HomeScreen: React.FC = () => {
       throw new Error('Location permission denied. Please enable location access to punch in.');
     }
 
+    const withTimeout = <T,>(promise: Promise<T>, ms: number): Promise<T> =>
+      Promise.race([
+        promise,
+        new Promise<T>((_, reject) => setTimeout(() => reject(new Error('Location request timed out')), ms)),
+      ]);
+
     try {
-      const pos = await Location.getCurrentPositionAsync({
-        accuracy: Location.Accuracy.High,
-      });
+      const pos = await withTimeout(
+        Location.getCurrentPositionAsync({
+          accuracy: Location.Accuracy.High,
+        }),
+        8000,
+      );
       return {
         latitude: pos.coords.latitude,
         longitude: pos.coords.longitude,
       };
     } catch {
       try {
-        const balanced = await Location.getCurrentPositionAsync({
-          accuracy: Location.Accuracy.Balanced,
-        });
+        const balanced = await withTimeout(
+          Location.getCurrentPositionAsync({
+            accuracy: Location.Accuracy.Balanced,
+          }),
+          8000,
+        );
         return {
           latitude: balanced.coords.latitude,
           longitude: balanced.coords.longitude,
@@ -86,10 +99,15 @@ export const HomeScreen: React.FC = () => {
         latitude: coords.latitude,
         longitude: coords.longitude,
       });
+      await loadToday();
       Alert.alert('Success', mode === 'GEOFENCE' ? 'Office/Site Punch-In recorded.' : 'Live WFH Attendance recorded.');
-      loadToday();
     } catch (err: any) {
-      Alert.alert('Punch-In Failed', err.response?.data?.message || err.message || 'Could not get location');
+      const rawMessage =
+        err.response?.data?.message ||
+        (err.request ? `Cannot reach server at ${api.defaults.baseURL}.` : err.message) ||
+        'Could not get location';
+      const message = Array.isArray(rawMessage) ? rawMessage.join('\n') : String(rawMessage);
+      Alert.alert('Punch-In Failed', message);
     } finally {
       setLoading(false);
     }
@@ -156,14 +174,16 @@ export const HomeScreen: React.FC = () => {
         {!todayRecord?.punchInTime ? (
           <View style={styles.btnGroup}>
             <TouchableOpacity
-              style={[styles.btn, styles.btnPrimary]}
+              style={[styles.btn, styles.btnPrimary, loading && styles.btnDisabled]}
               disabled={loading}
               onPress={() => handlePunchIn('GEOFENCE')}
             >
-              <Text style={styles.btnText}>Office / Site Punch In (Geofence)</Text>
+              <Text style={styles.btnText}>
+                {loading ? 'Getting location & punching in...' : 'Office / Site Punch In (Geofence)'}
+              </Text>
             </TouchableOpacity>
             <TouchableOpacity
-              style={[styles.btn, styles.btnSecondary]}
+              style={[styles.btn, styles.btnSecondary, loading && styles.btnDisabled]}
               disabled={loading}
               onPress={() => handlePunchIn('LIVE_WFH')}
             >
@@ -240,6 +260,14 @@ export const HomeScreen: React.FC = () => {
           </View>
         </View>
       </Modal>
+      <Modal visible={loading} transparent animationType="fade">
+        <View style={styles.loaderBackdrop}>
+          <View style={styles.loaderCard}>
+            <ActivityIndicator size="large" color="#0B3B75" />
+            <Text style={styles.loaderText}>Processing attendance...</Text>
+          </View>
+        </View>
+      </Modal>
     </ScrollView>
   );
 };
@@ -257,10 +285,27 @@ const styles = StyleSheet.create({
   btnSecondary: { backgroundColor: '#1E6FD9' },
   btnWarning: { backgroundColor: '#D97706' },
   btnDanger: { backgroundColor: '#DC2626' },
+  btnDisabled: { opacity: 0.65 },
   btnText: { color: '#FFFFFF', fontWeight: '600', fontSize: 14 },
   statusBox: { gap: 6 },
   statusLine: { fontSize: 14, color: '#334155' },
   modalBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', padding: 20 },
   modalCard: { backgroundColor: '#FFFFFF', borderRadius: 14, padding: 20 },
+  loaderBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(15, 23, 42, 0.45)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  loaderCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 14,
+    paddingVertical: 24,
+    paddingHorizontal: 28,
+    alignItems: 'center',
+    gap: 12,
+    elevation: 5,
+  },
+  loaderText: { fontSize: 14, fontWeight: '600', color: '#0F172A' },
   input: { borderWidth: 1, borderColor: '#CBD5E1', borderRadius: 8, padding: 10, marginBottom: 12 },
 });

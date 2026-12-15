@@ -35,7 +35,13 @@ export const DashboardPage: React.FC = () => {
 
   const cards = [
     { label: 'Total Active Employees', value: summary.totalActiveEmployees, icon: Users, color: 'bg-blue-50 text-blue-700' },
-    { label: 'Present Today', value: summary.present, icon: UserCheck, color: 'bg-emerald-50 text-emerald-700' },
+    {
+      label: 'Present Today',
+      value: summary.present,
+      subtitle: summary.workFromHome > 0 ? `Includes ${summary.workFromHome} WFH` : undefined,
+      icon: UserCheck,
+      color: 'bg-emerald-50 text-emerald-700',
+    },
     { label: 'Absent', value: summary.absent, icon: UserX, color: 'bg-rose-50 text-rose-700' },
     { label: 'On Leave', value: summary.onLeave, icon: Calendar, color: 'bg-amber-50 text-amber-700' },
     { label: 'Work From Home (Live)', value: summary.workFromHome, icon: Home, color: 'bg-indigo-50 text-indigo-700' },
@@ -59,6 +65,7 @@ export const DashboardPage: React.FC = () => {
               <div>
                 <p className="text-xs font-medium text-slate-500 uppercase tracking-wide">{c.label}</p>
                 <p className="text-3xl font-bold text-slate-900 mt-1">{c.value}</p>
+                {c.subtitle && <p className="text-xs text-slate-500 mt-1">{c.subtitle}</p>}
               </div>
               <div className={`p-3 rounded-xl ${c.color}`}>
                 <Icon className="w-6 h-6" />
