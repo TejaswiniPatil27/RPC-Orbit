@@ -1,8 +1,10 @@
-import React, { useCallback, useLayoutEffect, useState } from 'react';
+import React, { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  KeyboardAvoidingView,
   Modal,
+  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -47,6 +49,7 @@ export const TaskDetailsScreen: React.FC<{ route: any; navigation: any }> = ({
 
   const [task, setTask] = useState<TaskItem | null>(null);
   const [loading, setLoading] = useState(true);
+  const scrollViewRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
 
   const [selectedStatus, setSelectedStatus] = useState<TaskStatus>('NOT_STARTED');
   const [progressUpdate, setProgressUpdate] = useState('');
@@ -172,7 +175,16 @@ export const TaskDetailsScreen: React.FC<{ route: any; navigation: any }> = ({
         </View>
       </View>
 
-      <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+      <KeyboardAvoidingView
+        style={styles.container}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      >
+        <ScrollView
+          ref={scrollViewRef}
+          style={styles.container}
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+        >
       {/* Details Card */}
       <View style={styles.card}>
         <View style={styles.headerRow}>
@@ -248,6 +260,11 @@ export const TaskDetailsScreen: React.FC<{ route: any; navigation: any }> = ({
           placeholder="Add progress update..."
           value={progressUpdate}
           onChangeText={setProgressUpdate}
+          onFocus={() => {
+            setTimeout(() => {
+              scrollViewRef.current?.scrollToEnd({ animated: true });
+            }, 150);
+          }}
         />
 
         <TouchableOpacity
@@ -258,7 +275,8 @@ export const TaskDetailsScreen: React.FC<{ route: any; navigation: any }> = ({
           <Text style={styles.updateBtnText}>{updating ? 'Updating...' : 'Update'}</Text>
         </TouchableOpacity>
       </View>
-      </ScrollView>
+        </ScrollView>
+      </KeyboardAvoidingView>
 
       {/* History Modal */}
       <Modal visible={showHistory} animationType="slide" transparent>

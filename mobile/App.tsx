@@ -6,6 +6,7 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 import { AuthProvider, useAuth } from './src/context/AuthContext';
 import { LoginScreen } from './src/screens/LoginScreen';
 import { HomeScreen } from './src/screens/HomeScreen';
+import { AttendanceScreen } from './src/screens/AttendanceScreen';
 import { LeaveScreen } from './src/screens/LeaveScreen';
 import { TasksScreen } from './src/screens/TasksScreen';
 import { TaskDetailsScreen } from './src/screens/TaskDetailsScreen';
@@ -66,10 +67,17 @@ const MainTabs = () => {
   );
 };
 
+const AppStack = () => (
+  <Stack.Navigator screenOptions={{ headerShown: false, animation: 'slide_from_right' }}>
+    <Stack.Screen name="MainTabs" component={MainTabs} />
+    <Stack.Screen name="Attendance" component={AttendanceScreen} />
+  </Stack.Navigator>
+);
+
 const RootNavigator = () => {
   const { token, loading } = useAuth();
   if (loading) return null;
-  return token ? <MainTabs /> : <LoginScreen />;
+  return token ? <AppStack /> : <LoginScreen />;
 };
 
 export default function App() {
