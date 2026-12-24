@@ -1,13 +1,15 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
 import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { api } from '../api/client';
@@ -108,6 +110,38 @@ const ChevronRightIcon: React.FC<{ color: string }> = ({ color }) => (
   <View style={[miniIconStyles.chevron, { borderColor: color }]} />
 );
 
+const SearchIcon: React.FC<{ color?: string }> = ({ color = '#64748B' }) => (
+  <View style={miniIconStyles.searchWrap}>
+    <View style={[miniIconStyles.searchCircle, { borderColor: color }]} />
+    <View style={[miniIconStyles.searchHandle, { backgroundColor: color }]} />
+  </View>
+);
+
+const FilterSlidersIcon: React.FC<{ color?: string }> = ({ color = '#334155' }) => (
+  <View style={miniIconStyles.slidersWrap}>
+    <View style={miniIconStyles.sliderRow}>
+      <View style={[miniIconStyles.sliderLine, { backgroundColor: color }]} />
+      <View style={[miniIconStyles.sliderKnob, { borderColor: color, left: 3 }]} />
+    </View>
+    <View style={miniIconStyles.sliderRow}>
+      <View style={[miniIconStyles.sliderLine, { backgroundColor: color }]} />
+      <View style={[miniIconStyles.sliderKnob, { borderColor: color, right: 3 }]} />
+    </View>
+    <View style={miniIconStyles.sliderRow}>
+      <View style={[miniIconStyles.sliderLine, { backgroundColor: color }]} />
+      <View style={[miniIconStyles.sliderKnob, { borderColor: color, left: 6 }]} />
+    </View>
+  </View>
+);
+
+const STATUS_PILLS: { value: 'ALL' | TaskStatus; label: string }[] = [
+  { value: 'ALL', label: 'All' },
+  { value: 'NOT_STARTED', label: 'Not Started' },
+  { value: 'IN_PROGRESS', label: 'In Progress' },
+  { value: 'COMPLETED', label: 'Completed' },
+  { value: 'CANCELLED', label: 'Cancelled' },
+];
+
 export const TasksScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
   const { user } = useAuth();
   const insets = useSafeAreaInsets();
@@ -116,6 +150,7 @@ export const TasksScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
   const [filters, setFilters] = useState<TaskFilters>(DEFAULT_TASK_FILTERS);
   const [employees, setEmployees] = useState<EmployeeOption[]>([]);
   const [showFilterModal, setShowFilterModal] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -186,13 +221,6 @@ export const TasksScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
       onRemove: () => setFilters((prev) => ({ ...prev, priority: 'ALL' })),
     });
   }
-  if (filters.status !== 'ALL') {
-    activeChips.push({
-      key: 'status',
-      label: `Status: ${STATUS_LABELS[filters.status]}`,
-      onRemove: () => setFilters((prev) => ({ ...prev, status: 'ALL' })),
-    });
-  }
   if (filters.dueDatePreset !== 'ALL') {
     const dueLabel =
       filters.dueDatePreset === 'CUSTOM'
@@ -220,41 +248,175 @@ export const TasksScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
     });
   }
 
+  const visibleTasks = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return tasks;
+    return tasks.filter((t) => {
+      const titleMatch = t.title.toLowerCase().includes(q);
+      const numberMatch = t.taskNumber.toLowerCase().includes(q);
+      const assigneeMatch = (t.assignee?.fullName || '').toLowerCase().includes(q);
+      const creatorMatch = (t.createdBy?.fullName || '').toLowerCase().includes(q);
+      return titleMatch || numberMatch || assigneeMatch || creatorMatch;
+    });
+  }, [tasks, searchQuery]);
+
+  const statusCounts = useMemo(() => {
+    const counts: Record<TaskStatus, number> = {
+      NOT_STARTED: 0,
+      IN_PROGRESS: 0,
+      COMPLETED: 0,
+      CANCELLED: 0,
+    };
+    for (const t of tasks) {
+      if (counts[t.status] !== undefined) counts[t.status] += 1;
+    }
+    return counts;
+  }, [tasks]);
+
+  const hasSearch = searchQuery.trim().length > 0;
+
   return (
     <View style={styles.container}>
-      {/* Header */}
-      <View style={[styles.header, { paddingTop: Math.max(insets.top, 12) + 8 }]}>
-        <Text style={styles.headerTitle}>Tasks</Text>
-      </View>
+      <StatusBar style="light" />
 
-      {/* Top Tabs + Filter Button */}
-      <View style={styles.topBar}>
+      {/* Branded Header + Segmented Scope Switcher */}
+      <View style={[styles.header, { paddingTop: Math.max(insets.top, 12) + 8 }]}>
+        <View style={styles.headerBlob} />
+        <View style={styles.headerTopRow}>
+          <View>
+            <Text style={styles.headerTitle}>Tasks</Text>
+            <Text style={styles.headerSubtitle}>
+              {activeTab === 'my' ? 'Assigned to you' : 'All workspace tasks'}
+            </Text>
+          </View>
+          <View style={styles.headerCountPill}>
+            <Text style={styles.headerCountText}>
+              {tasks.length} {tasks.length === 1 ? 'task' : 'tasks'}
+            </Text>
+          </View>
+        </View>
+
         <View style={styles.tabGroup}>
           <TouchableOpacity
             style={[styles.tabBtn, activeTab === 'my' && styles.tabBtnActive]}
+            activeOpacity={0.85}
             onPress={() => {
               setActiveTab('my');
               setFilters((prev) => ({ ...prev, assigneeId: '' }));
             }}
           >
-            <Text style={[styles.tabText, activeTab === 'my' && styles.tabTextActive]}>My Task</Text>
+            <Text style={[styles.tabText, activeTab === 'my' && styles.tabTextActive]}>
+              My Tasks
+            </Text>
           </TouchableOpacity>
           <TouchableOpacity
             style={[styles.tabBtn, activeTab === 'all' && styles.tabBtnActive]}
+            activeOpacity={0.85}
             onPress={() => setActiveTab('all')}
           >
-            <Text style={[styles.tabText, activeTab === 'all' && styles.tabTextActive]}>All Task</Text>
+            <Text style={[styles.tabText, activeTab === 'all' && styles.tabTextActive]}>
+              All Tasks
+            </Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+
+      {/* Search + Filter + Quick Status Bar */}
+      <View style={styles.controlsSection}>
+        <View style={styles.searchFilterRow}>
+          <View style={styles.searchBox}>
+            <SearchIcon color="#94A3B8" />
+            <TextInput
+              style={styles.searchInput}
+              value={searchQuery}
+              onChangeText={setSearchQuery}
+              placeholder="Search title, #ID, or person..."
+              placeholderTextColor="#94A3B8"
+              returnKeyType="search"
+              autoCorrect={false}
+            />
+            {hasSearch && (
+              <TouchableOpacity
+                style={styles.searchClearBtn}
+                onPress={() => setSearchQuery('')}
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              >
+                <Text style={styles.searchClearText}>×</Text>
+              </TouchableOpacity>
+            )}
+          </View>
+
+          <TouchableOpacity
+            style={[styles.filterBtn, activeFilterCount > 0 && styles.filterBtnActive]}
+            activeOpacity={0.8}
+            onPress={() => setShowFilterModal(true)}
+            accessibilityRole="button"
+            accessibilityLabel="Filter tasks"
+          >
+            <FilterSlidersIcon color={activeFilterCount > 0 ? '#0B3B75' : '#334155'} />
+            {activeFilterCount > 0 && (
+              <View style={styles.filterBadge}>
+                <Text style={styles.filterBadgeText}>{activeFilterCount}</Text>
+              </View>
+            )}
           </TouchableOpacity>
         </View>
 
-        <TouchableOpacity
-          style={[styles.filterBtn, activeFilterCount > 0 && styles.filterBtnActive]}
-          onPress={() => setShowFilterModal(true)}
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.statusPillsRow}
         >
-          <Text style={[styles.filterBtnText, activeFilterCount > 0 && styles.filterBtnTextActive]}>
-            Filter{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}
-          </Text>
-        </TouchableOpacity>
+          {STATUS_PILLS.map((pill) => {
+            const isActive = filters.status === pill.value;
+            const dotColor =
+              pill.value === 'ALL' ? '#64748B' : STATUS_DOT_COLORS[pill.value];
+            const showCount =
+              pill.value === 'ALL'
+                ? filters.status === 'ALL'
+                : filters.status === 'ALL' || isActive;
+            const pillCount =
+              pill.value === 'ALL' ? tasks.length : statusCounts[pill.value];
+
+            return (
+              <TouchableOpacity
+                key={pill.value}
+                activeOpacity={0.8}
+                style={[styles.statusPill, isActive && styles.statusPillActive]}
+                onPress={() =>
+                  setFilters((prev) => ({
+                    ...prev,
+                    status: prev.status === pill.value && pill.value !== 'ALL' ? 'ALL' : pill.value,
+                  }))
+                }
+              >
+                {pill.value !== 'ALL' && (
+                  <View
+                    style={[
+                      styles.statusPillDot,
+                      { backgroundColor: isActive ? '#FFFFFF' : dotColor },
+                    ]}
+                  />
+                )}
+                <Text style={[styles.statusPillText, isActive && styles.statusPillTextActive]}>
+                  {pill.label}
+                </Text>
+                {showCount && (
+                  <View style={[styles.statusPillCount, isActive && styles.statusPillCountActive]}>
+                    <Text
+                      style={[
+                        styles.statusPillCountText,
+                        isActive && styles.statusPillCountTextActive,
+                      ]}
+                    >
+                      {pillCount}
+                    </Text>
+                  </View>
+                )}
+              </TouchableOpacity>
+            );
+          })}
+        </ScrollView>
       </View>
 
       {activeChips.length > 0 && (
@@ -278,24 +440,59 @@ export const TasksScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
       {loading && !refreshing ? (
         <View style={styles.center}>
           <ActivityIndicator size="large" color="#0B3B75" />
+          <Text style={styles.loadingText}>Loading tasks...</Text>
         </View>
       ) : (
         <ScrollView
           contentContainerStyle={styles.listContent}
-          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#0B3B75']} />}
+          keyboardShouldPersistTaps="handled"
         >
-          {tasks.length === 0 ? (
-            <View style={styles.emptyCard}>
-              <Text style={styles.emptyText}>
-                {activeFilterCount > 0
-                  ? 'No tasks match the selected filters.'
-                  : activeTab === 'my'
-                  ? 'No tasks assigned to you.'
-                  : 'No tasks found.'}
+          {visibleTasks.length > 0 && (
+            <View style={styles.listMetaRow}>
+              <Text style={styles.listMetaText}>
+                {hasSearch
+                  ? `${visibleTasks.length} of ${tasks.length} tasks matching "${searchQuery.trim()}"`
+                  : `Showing ${visibleTasks.length} ${visibleTasks.length === 1 ? 'task' : 'tasks'}`}
               </Text>
             </View>
+          )}
+
+          {visibleTasks.length === 0 ? (
+            <View style={styles.emptyCard}>
+              <View style={styles.emptyIconCircle}>
+                <Text style={styles.emptyIconGlyph}>{hasSearch || activeFilterCount > 0 ? '?' : '✓'}</Text>
+              </View>
+              <Text style={styles.emptyTitle}>
+                {hasSearch
+                  ? 'No matching tasks'
+                  : activeFilterCount > 0
+                  ? 'No tasks match filters'
+                  : activeTab === 'my'
+                  ? 'No tasks assigned to you'
+                  : 'No tasks yet'}
+              </Text>
+              <Text style={styles.emptyText}>
+                {hasSearch
+                  ? 'Try a different keyword, task ID, or clear your search.'
+                  : activeFilterCount > 0
+                  ? 'Try adjusting or resetting your active filters.'
+                  : 'Tap the + button below to create a new task.'}
+              </Text>
+              {(hasSearch || activeFilterCount > 0) && (
+                <TouchableOpacity
+                  style={styles.emptyActionBtn}
+                  onPress={() => {
+                    setSearchQuery('');
+                    setFilters(DEFAULT_TASK_FILTERS);
+                  }}
+                >
+                  <Text style={styles.emptyActionText}>Reset Search & Filters</Text>
+                </TouchableOpacity>
+              )}
+            </View>
           ) : (
-            tasks.map((task) => {
+            visibleTasks.map((task) => {
               const statusStyle = STATUS_COLORS[task.status] || STATUS_COLORS.NOT_STARTED;
               const statusDotColor = STATUS_DOT_COLORS[task.status] || STATUS_DOT_COLORS.NOT_STARTED;
               const priorityStyle = PRIORITY_COLORS[task.priority] || PRIORITY_COLORS.MEDIUM;
@@ -403,47 +600,170 @@ export const TasksScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F1F5F9' },
+  container: { flex: 1, backgroundColor: '#F8FAFC' },
   header: {
     backgroundColor: '#0B3B75',
     paddingHorizontal: 16,
-    paddingBottom: 14,
+    paddingBottom: 16,
+    overflow: 'hidden',
+    position: 'relative',
   },
-  headerTitle: { color: '#FFFFFF', fontSize: 18, fontWeight: '700' },
-  topBar: {
+  headerBlob: {
+    position: 'absolute',
+    right: -30,
+    top: -20,
+    width: 150,
+    height: 150,
+    borderRadius: 75,
+    backgroundColor: 'rgba(255,255,255,0.07)',
+  },
+  headerTopRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
+    marginBottom: 14,
+  },
+  headerTitle: { color: '#FFFFFF', fontSize: 22, fontWeight: '800', letterSpacing: -0.3 },
+  headerSubtitle: { color: '#BFDBFE', fontSize: 12, fontWeight: '500', marginTop: 2 },
+  headerCountPill: {
+    backgroundColor: 'rgba(255,255,255,0.16)',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 999,
+  },
+  headerCountText: { color: '#FFFFFF', fontSize: 12, fontWeight: '700' },
+  tabGroup: {
+    flexDirection: 'row',
+    backgroundColor: 'rgba(255,255,255,0.14)',
+    borderRadius: 12,
+    padding: 4,
+  },
+  tabBtn: {
+    flex: 1,
+    paddingVertical: 8,
+    borderRadius: 9,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  tabBtnActive: {
+    backgroundColor: '#FFFFFF',
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.12,
+    shadowRadius: 3,
+    elevation: 2,
+  },
+  tabText: { fontSize: 13, fontWeight: '600', color: '#DBEAFE' },
+  tabTextActive: { color: '#0B3B75', fontWeight: '700' },
+  controlsSection: {
     backgroundColor: '#FFFFFF',
     borderBottomWidth: 1,
     borderBottomColor: '#E2E8F0',
+    paddingTop: 12,
+    paddingBottom: 10,
   },
-  tabGroup: {
+  searchFilterRow: {
     flexDirection: 'row',
-    backgroundColor: '#F1F5F9',
-    borderRadius: 8,
-    padding: 3,
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 16,
+    marginBottom: 10,
   },
-  tabBtn: { paddingHorizontal: 14, paddingVertical: 6, borderRadius: 6 },
-  tabBtnActive: { backgroundColor: '#FFFFFF' },
-  tabText: { fontSize: 13, fontWeight: '600', color: '#64748B' },
-  tabTextActive: { color: '#0B3B75' },
-  filterBtn: {
-    paddingHorizontal: 14,
-    paddingVertical: 7,
-    borderRadius: 8,
+  searchBox: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#F8FAFC',
     borderWidth: 1,
-    borderColor: '#CBD5E1',
-    backgroundColor: '#FFFFFF',
+    borderColor: '#E2E8F0',
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    height: 42,
+    gap: 8,
+  },
+  searchInput: {
+    flex: 1,
+    fontSize: 14,
+    color: '#0F172A',
+    paddingVertical: 0,
+  },
+  searchClearBtn: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    backgroundColor: '#E2E8F0',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  searchClearText: { fontSize: 14, fontWeight: '700', color: '#475569', lineHeight: 16 },
+  filterBtn: {
+    width: 42,
+    height: 42,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    backgroundColor: '#F8FAFC',
+    alignItems: 'center',
+    justifyContent: 'center',
+    position: 'relative',
   },
   filterBtnActive: {
     backgroundColor: '#EFF6FF',
     borderColor: '#0B3B75',
   },
-  filterBtnText: { fontSize: 13, fontWeight: '600', color: '#334155' },
-  filterBtnTextActive: { color: '#0B3B75' },
+  filterBadge: {
+    position: 'absolute',
+    top: -5,
+    right: -5,
+    minWidth: 18,
+    height: 18,
+    borderRadius: 9,
+    backgroundColor: '#0B3B75',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 4,
+    borderWidth: 1.5,
+    borderColor: '#FFFFFF',
+  },
+  filterBadgeText: { color: '#FFFFFF', fontSize: 10, fontWeight: '700' },
+  statusPillsRow: {
+    paddingHorizontal: 16,
+    gap: 8,
+    alignItems: 'center',
+  },
+  statusPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 999,
+    backgroundColor: '#F1F5F9',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+  },
+  statusPillActive: {
+    backgroundColor: '#0B3B75',
+    borderColor: '#0B3B75',
+  },
+  statusPillDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 3.5,
+  },
+  statusPillText: { fontSize: 12, fontWeight: '600', color: '#475569' },
+  statusPillTextActive: { color: '#FFFFFF', fontWeight: '700' },
+  statusPillCount: {
+    backgroundColor: '#E2E8F0',
+    paddingHorizontal: 6,
+    paddingVertical: 1,
+    borderRadius: 999,
+  },
+  statusPillCountActive: {
+    backgroundColor: 'rgba(255,255,255,0.22)',
+  },
+  statusPillCountText: { fontSize: 11, fontWeight: '700', color: '#334155' },
+  statusPillCountTextActive: { color: '#FFFFFF' },
   chipsBar: {
     backgroundColor: '#FFFFFF',
     borderBottomWidth: 1,
@@ -465,15 +785,51 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
   },
   clearAllChipText: { fontSize: 12, fontWeight: '600', color: '#64748B' },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  listContent: { padding: 16, paddingBottom: 92, gap: 12 },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10 },
+  loadingText: { fontSize: 13, color: '#64748B', fontWeight: '500' },
+  listContent: { padding: 16, paddingBottom: 96, gap: 12 },
+  listMetaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 2,
+    marginBottom: -2,
+  },
+  listMetaText: { fontSize: 12, fontWeight: '600', color: '#64748B' },
   emptyCard: {
     backgroundColor: '#FFFFFF',
-    borderRadius: 12,
-    padding: 24,
+    borderRadius: 16,
+    paddingVertical: 32,
+    paddingHorizontal: 24,
     alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    marginTop: 8,
   },
-  emptyText: { color: '#64748B', fontSize: 14 },
+  emptyIconCircle: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: '#EFF6FF',
+    borderWidth: 1.5,
+    borderColor: '#BFDBFE',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 12,
+  },
+  emptyIconGlyph: { fontSize: 20, fontWeight: '700', color: '#0B3B75' },
+  emptyTitle: { fontSize: 16, fontWeight: '700', color: '#0F172A', marginBottom: 4 },
+  emptyText: { color: '#64748B', fontSize: 13, textAlign: 'center', lineHeight: 19 },
+  emptyActionBtn: {
+    marginTop: 14,
+    backgroundColor: '#EFF6FF',
+    borderWidth: 1,
+    borderColor: '#BFDBFE',
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 999,
+  },
+  emptyActionText: { color: '#0B3B75', fontSize: 13, fontWeight: '700' },
   card: {
     backgroundColor: '#FFFFFF',
     borderRadius: 16,
@@ -652,5 +1008,52 @@ const miniIconStyles = StyleSheet.create({
     borderRightWidth: 1.8,
     transform: [{ rotate: '45deg' }],
     marginRight: 2,
+  },
+  searchWrap: {
+    width: 16,
+    height: 16,
+    position: 'relative',
+  },
+  searchCircle: {
+    width: 11,
+    height: 11,
+    borderRadius: 5.5,
+    borderWidth: 1.8,
+    position: 'absolute',
+    top: 1,
+    left: 1,
+  },
+  searchHandle: {
+    width: 5.5,
+    height: 1.8,
+    borderRadius: 1,
+    position: 'absolute',
+    bottom: 2,
+    right: 1,
+    transform: [{ rotate: '45deg' }],
+  },
+  slidersWrap: {
+    width: 18,
+    height: 16,
+    justifyContent: 'space-between',
+    paddingVertical: 1,
+  },
+  sliderRow: {
+    height: 4,
+    justifyContent: 'center',
+    position: 'relative',
+  },
+  sliderLine: {
+    height: 1.6,
+    borderRadius: 1,
+    width: '100%',
+  },
+  sliderKnob: {
+    position: 'absolute',
+    width: 4.5,
+    height: 4.5,
+    borderRadius: 2.25,
+    borderWidth: 1.5,
+    backgroundColor: '#FFFFFF',
   },
 });
