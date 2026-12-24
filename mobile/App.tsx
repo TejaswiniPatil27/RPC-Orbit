@@ -17,14 +17,6 @@ import { TabIcon, TabIconName } from './src/components/TabIcon';
 const Tab = createBottomTabNavigator();
 const Stack = createNativeStackNavigator();
 
-const TasksStack = () => (
-  <Stack.Navigator screenOptions={{ headerShown: false }}>
-    <Stack.Screen name="TasksList" component={TasksScreen} />
-    <Stack.Screen name="TaskDetails" component={TaskDetailsScreen} />
-    <Stack.Screen name="CreateEditTask" component={CreateEditTaskScreen} />
-  </Stack.Navigator>
-);
-
 const MainTabs = () => {
   const insets = useSafeAreaInsets();
   const bottomPadding = Math.max(insets.bottom, 8);
@@ -61,7 +53,7 @@ const MainTabs = () => {
     >
       <Tab.Screen name="Home" component={HomeScreen} options={{ headerShown: false }} />
       <Tab.Screen name="Leaves" component={LeaveScreen} />
-      <Tab.Screen name="Tasks" component={TasksStack} options={{ headerShown: false }} />
+      <Tab.Screen name="Tasks" component={TasksScreen} options={{ headerShown: false }} />
       <Tab.Screen name="Profile" component={ProfileScreen} options={{ headerShown: false }} />
     </Tab.Navigator>
   );
@@ -71,6 +63,8 @@ const AppStack = () => (
   <Stack.Navigator screenOptions={{ headerShown: false, animation: 'slide_from_right' }}>
     <Stack.Screen name="MainTabs" component={MainTabs} />
     <Stack.Screen name="Attendance" component={AttendanceScreen} />
+    <Stack.Screen name="TaskDetails" component={TaskDetailsScreen} />
+    <Stack.Screen name="CreateEditTask" component={CreateEditTaskScreen} />
   </Stack.Navigator>
 );
 

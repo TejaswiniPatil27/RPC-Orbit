@@ -124,9 +124,9 @@ export const HomeScreen: React.FC = () => {
   const counts = summary?.counts ?? { notStarted: 0, inProgress: 0, completed: 0, cancelled: 0 };
   const todayTasks = summary?.todayTasks ?? [];
 
-  const goToTasks = () => navigation.navigate('Tasks', { screen: 'TasksList' });
+  const goToTasks = () => navigation.navigate('Tasks');
   const goToTaskDetails = (taskId: string) =>
-    navigation.navigate('Tasks', { screen: 'TaskDetails', params: { taskId } });
+    navigation.navigate('TaskDetails', { taskId });
   const goToAttendance = () => navigation.navigate('Attendance');
 
   const attendanceBadge = !todayRecord?.punchInTime
