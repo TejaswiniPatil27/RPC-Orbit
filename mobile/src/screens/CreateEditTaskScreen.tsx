@@ -3,7 +3,6 @@ import {
   Alert,
   FlatList,
   Modal,
-  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -11,9 +10,9 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import DateTimePicker from '@react-native-community/datetimepicker';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { api } from '../api/client';
+import { CalendarModal } from '../components/CalendarModal';
 import { TaskItem, TaskPriority } from './TasksScreen';
 
 interface EmployeeOption {
@@ -174,7 +173,13 @@ export const CreateEditTaskScreen: React.FC<{ route: any; navigation: any }> = (
           onPress={() => setShowDatePicker(true)}
         >
           <Text style={dueDate ? styles.selectorText : styles.selectorPlaceholder}>
-            {dueDate ? dueDate.toLocaleDateString() : 'Select due date'}
+            {dueDate
+              ? dueDate.toLocaleDateString('en-GB', {
+                  day: '2-digit',
+                  month: 'short',
+                  year: 'numeric',
+                })
+              : 'Select due date'}
           </Text>
         </TouchableOpacity>
         {dueDate && (
@@ -184,17 +189,14 @@ export const CreateEditTaskScreen: React.FC<{ route: any; navigation: any }> = (
         )}
       </View>
 
-      {showDatePicker && (
-        <DateTimePicker
-          value={dueDate || new Date()}
-          mode="date"
-          display={Platform.OS === 'ios' ? 'spinner' : 'default'}
-          onChange={(_, selected) => {
-            setShowDatePicker(Platform.OS === 'ios');
-            if (selected) setDueDate(selected);
-          }}
-        />
-      )}
+      <CalendarModal
+        visible={showDatePicker}
+        selectedDate={dueDate}
+        minimumDate={new Date()}
+        onSelect={(date) => setDueDate(date)}
+        onClear={() => setDueDate(null)}
+        onClose={() => setShowDatePicker(false)}
+      />
 
       <Text style={styles.label}>Instructions (Optional)</Text>
       <TextInput

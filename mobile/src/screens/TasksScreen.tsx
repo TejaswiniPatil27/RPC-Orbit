@@ -47,6 +47,13 @@ export const STATUS_COLORS: Record<TaskStatus, { bg: string; text: string }> = {
   CANCELLED: { bg: '#FFE4E6', text: '#BE123C' },
 };
 
+export const STATUS_DOT_COLORS: Record<TaskStatus, string> = {
+  NOT_STARTED: '#64748B',
+  IN_PROGRESS: '#2563EB',
+  COMPLETED: '#16A34A',
+  CANCELLED: '#E11D48',
+};
+
 export const PRIORITY_LABELS: Record<TaskPriority, string> = {
   HIGH: 'High',
   MEDIUM: 'Medium',
@@ -59,8 +66,41 @@ export const PRIORITY_COLORS: Record<TaskPriority, { bg: string; text: string }>
   LOW: { bg: '#DCFCE7', text: '#15803D' },
 };
 
+export const PRIORITY_ACCENT_COLORS: Record<TaskPriority, string> = {
+  HIGH: '#DC2626',
+  MEDIUM: '#D97706',
+  LOW: '#16A34A',
+};
+
 const formatDate = (value?: string | null) =>
-  value ? new Date(value).toLocaleDateString() : 'No due date';
+  value
+    ? new Date(value).toLocaleDateString('en-GB', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+      })
+    : 'No due date';
+
+const getInitials = (name?: string | null) => {
+  if (!name?.trim()) return '?';
+  const parts = name.trim().split(/\s+/);
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+};
+
+const CalendarMiniIcon: React.FC<{ color: string }> = ({ color }) => (
+  <View style={miniIconStyles.calBox}>
+    <View style={[miniIconStyles.calPin, { left: 2.5, backgroundColor: color }]} />
+    <View style={[miniIconStyles.calPin, { right: 2.5, backgroundColor: color }]} />
+    <View style={[miniIconStyles.calBody, { borderColor: color }]}>
+      <View style={[miniIconStyles.calHeader, { borderBottomColor: color }]} />
+    </View>
+  </View>
+);
+
+const ChevronRightIcon: React.FC<{ color: string }> = ({ color }) => (
+  <View style={[miniIconStyles.chevron, { borderColor: color }]} />
+);
 
 export const TasksScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
   const { user } = useAuth();
@@ -102,7 +142,7 @@ export const TasksScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
         <Text style={styles.headerTitle}>Tasks</Text>
       </View>
 
-      {/* Top Tabs + Create Button */}
+      {/* Top Tabs */}
       <View style={styles.topBar}>
         <View style={styles.tabGroup}>
           <TouchableOpacity
@@ -118,13 +158,6 @@ export const TasksScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
             <Text style={[styles.tabText, activeTab === 'all' && styles.tabTextActive]}>All Task</Text>
           </TouchableOpacity>
         </View>
-
-        <TouchableOpacity
-          style={styles.createBtn}
-          onPress={() => navigation.navigate('CreateEditTask', {})}
-        >
-          <Text style={styles.createBtnText}>+ New Task</Text>
-        </TouchableOpacity>
       </View>
 
       {loading && !refreshing ? (
@@ -145,62 +178,80 @@ export const TasksScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
           ) : (
             tasks.map((task) => {
               const statusStyle = STATUS_COLORS[task.status] || STATUS_COLORS.NOT_STARTED;
+              const statusDotColor = STATUS_DOT_COLORS[task.status] || STATUS_DOT_COLORS.NOT_STARTED;
               const priorityStyle = PRIORITY_COLORS[task.priority] || PRIORITY_COLORS.MEDIUM;
+              const accentColor = PRIORITY_ACCENT_COLORS[task.priority] || PRIORITY_ACCENT_COLORS.MEDIUM;
               const isCreator = user?.id === task.createdById;
 
               return (
                 <TouchableOpacity
                   key={task.id}
                   activeOpacity={0.85}
-                  style={styles.card}
+                  style={[styles.card, { borderLeftColor: accentColor }]}
                   onPress={() => navigation.navigate('TaskDetails', { taskId: task.id })}
                 >
                   <View style={styles.cardHeader}>
-                    <View style={styles.taskIdPill}>
-                      <Text style={styles.taskIdText}>{task.taskNumber}</Text>
-                    </View>
-                    <View style={styles.badgesRow}>
-                      <View style={[styles.badge, { backgroundColor: priorityStyle.bg }]}>
-                        <Text style={[styles.badgeText, { color: priorityStyle.text }]}>
-                          {PRIORITY_LABELS[task.priority] || task.priority}
-                        </Text>
+                    <View style={styles.headerLeft}>
+                      <View style={styles.taskIdPill}>
+                        <Text style={styles.taskIdText}>{task.taskNumber}</Text>
                       </View>
-                      <View style={[styles.badge, { backgroundColor: statusStyle.bg }]}>
-                        <Text style={[styles.badgeText, { color: statusStyle.text }]}>
+                      <View style={[styles.statusBadge, { backgroundColor: statusStyle.bg }]}>
+                        <View style={[styles.statusDot, { backgroundColor: statusDotColor }]} />
+                        <Text style={[styles.statusBadgeText, { color: statusStyle.text }]}>
                           {STATUS_LABELS[task.status] || task.status}
                         </Text>
                       </View>
                     </View>
+
+                    <View style={[styles.priorityBadge, { backgroundColor: priorityStyle.bg }]}>
+                      <Text style={[styles.priorityBadgeText, { color: priorityStyle.text }]}>
+                        {PRIORITY_LABELS[task.priority] || task.priority}
+                      </Text>
+                    </View>
                   </View>
 
-                  <Text style={styles.title} numberOfLines={1}>
+                  <Text style={styles.title} numberOfLines={2}>
                     {task.title}
                   </Text>
-                  <Text style={styles.description} numberOfLines={2}>
-                    {task.description || 'No description provided.'}
-                  </Text>
 
-                  <View style={styles.metaBox}>
-                    <Text style={styles.metaText}>
-                      <Text style={styles.metaLabel}>Assigned To: </Text>
-                      {task.assignee?.fullName || 'Unassigned'}
-                    </Text>
-                    <Text style={styles.metaText}>
-                      <Text style={styles.metaLabel}>Assigned By: </Text>
-                      {task.createdBy?.fullName || '-'}
-                    </Text>
+                  <View style={styles.assigneeRow}>
+                    <View style={styles.avatar}>
+                      <Text style={styles.avatarText}>
+                        {getInitials(task.assignee?.fullName)}
+                      </Text>
+                    </View>
+                    <View style={styles.assigneeInfo}>
+                      <Text style={styles.assigneeName} numberOfLines={1}>
+                        {task.assignee?.fullName || 'Unassigned'}
+                      </Text>
+                      <Text style={styles.assignedBy} numberOfLines={1}>
+                        Assigned by {task.createdBy?.fullName || '-'}
+                      </Text>
+                    </View>
                   </View>
 
+                  <View style={styles.divider} />
+
                   <View style={styles.cardFooter}>
-                    <Text style={styles.dueText}>Due: {formatDate(task.dueDate)}</Text>
-                    {isCreator && (
-                      <TouchableOpacity
-                        style={styles.editBtn}
-                        onPress={() => navigation.navigate('CreateEditTask', { task })}
-                      >
-                        <Text style={styles.editBtnText}>Edit</Text>
-                      </TouchableOpacity>
-                    )}
+                    <View style={styles.duePill}>
+                      <CalendarMiniIcon color="#64748B" />
+                      <Text style={styles.dueText}>
+                        {task.dueDate ? `Due ${formatDate(task.dueDate)}` : 'No due date'}
+                      </Text>
+                    </View>
+
+                    <View style={styles.footerRight}>
+                      {isCreator && (
+                        <TouchableOpacity
+                          style={styles.editBtn}
+                          onPress={() => navigation.navigate('CreateEditTask', { task })}
+                        >
+                          <Text style={styles.editBtnIcon}>✎</Text>
+                          <Text style={styles.editBtnText}>Edit</Text>
+                        </TouchableOpacity>
+                      )}
+                      <ChevronRightIcon color="#475569" />
+                    </View>
                   </View>
                 </TouchableOpacity>
               );
@@ -208,6 +259,17 @@ export const TasksScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
           )}
         </ScrollView>
       )}
+
+      {/* Floating New Task Button */}
+      <TouchableOpacity
+        style={styles.fab}
+        activeOpacity={0.85}
+        accessibilityRole="button"
+        accessibilityLabel="New Task"
+        onPress={() => navigation.navigate('CreateEditTask', {})}
+      >
+        <Text style={styles.fabText}>+</Text>
+      </TouchableOpacity>
     </View>
   );
 };
@@ -240,15 +302,8 @@ const styles = StyleSheet.create({
   tabBtnActive: { backgroundColor: '#FFFFFF' },
   tabText: { fontSize: 13, fontWeight: '600', color: '#64748B' },
   tabTextActive: { color: '#0B3B75' },
-  createBtn: {
-    backgroundColor: '#0B3B75',
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 8,
-  },
-  createBtnText: { color: '#FFFFFF', fontSize: 13, fontWeight: '700' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  listContent: { padding: 16, gap: 12 },
+  listContent: { padding: 16, paddingBottom: 92, gap: 12 },
   emptyCard: {
     backgroundColor: '#FFFFFF',
     borderRadius: 12,
@@ -258,49 +313,181 @@ const styles = StyleSheet.create({
   emptyText: { color: '#64748B', fontSize: 14 },
   card: {
     backgroundColor: '#FFFFFF',
-    borderRadius: 12,
+    borderRadius: 16,
     padding: 16,
     borderWidth: 1,
     borderColor: '#E2E8F0',
+    borderLeftWidth: 4,
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    elevation: 2,
   },
   cardHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 8,
+    marginBottom: 12,
+  },
+  headerLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    flexShrink: 1,
   },
   taskIdPill: {
-    backgroundColor: '#EFF6FF',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 6,
+    backgroundColor: '#F1F5F9',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 8,
   },
-  taskIdText: { fontSize: 12, fontWeight: '700', color: '#0B3B75' },
-  badgesRow: { flexDirection: 'row', gap: 6 },
-  badge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
-  badgeText: { fontSize: 11, fontWeight: '700' },
-  title: { fontSize: 16, fontWeight: '700', color: '#0F172A', marginBottom: 4 },
-  description: { fontSize: 13, color: '#475569', marginBottom: 10 },
-  metaBox: {
-    borderTopWidth: 1,
-    borderTopColor: '#F1F5F9',
-    paddingTop: 8,
-    gap: 3,
-    marginBottom: 10,
+  taskIdText: { fontSize: 12, fontWeight: '700', color: '#1E293B', letterSpacing: 0.4 },
+  statusBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 12,
   },
-  metaText: { fontSize: 12, color: '#1E293B', fontWeight: '500' },
-  metaLabel: { color: '#64748B', fontWeight: '400' },
+  statusDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 3.5,
+  },
+  statusBadgeText: { fontSize: 12, fontWeight: '700' },
+  priorityBadge: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 8,
+  },
+  priorityBadgeText: { fontSize: 12, fontWeight: '700' },
+  title: { fontSize: 17, fontWeight: '700', color: '#0F172A', marginBottom: 14 },
+  assigneeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  avatar: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: '#F3E8FF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#7E22CE',
+  },
+  assigneeInfo: {
+    flex: 1,
+  },
+  assigneeName: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#0F172A',
+  },
+  assignedBy: {
+    fontSize: 12,
+    color: '#64748B',
+    marginTop: 2,
+  },
+  divider: {
+    height: 1,
+    backgroundColor: '#E2E8F0',
+    marginVertical: 14,
+  },
   cardFooter: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
   },
+  duePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: '#F1F5F9',
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 10,
+  },
   dueText: { fontSize: 12, color: '#475569', fontWeight: '600' },
+  footerRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
   editBtn: {
-    backgroundColor: '#EFF6FF',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1.5,
+    borderColor: '#3B5BDB',
     paddingHorizontal: 12,
     paddingVertical: 5,
-    borderRadius: 6,
+    borderRadius: 20,
   },
-  editBtnText: { color: '#0B3B75', fontSize: 12, fontWeight: '700' },
+  editBtnIcon: { color: '#3B5BDB', fontSize: 13, lineHeight: 15 },
+  editBtnText: { color: '#3B5BDB', fontSize: 12, fontWeight: '700' },
+  fab: {
+    position: 'absolute',
+    right: 20,
+    bottom: 20,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: '#0B3B75',
+    alignItems: 'center',
+    justifyContent: 'center',
+    elevation: 6,
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.25,
+    shadowRadius: 6,
+  },
+  fabText: {
+    color: '#FFFFFF',
+    fontSize: 30,
+    lineHeight: 32,
+    fontWeight: '500',
+  },
+});
+
+const miniIconStyles = StyleSheet.create({
+  calBox: {
+    width: 14,
+    height: 14,
+    justifyContent: 'flex-end',
+    alignItems: 'center',
+  },
+  calPin: {
+    position: 'absolute',
+    top: 1,
+    width: 1.5,
+    height: 3,
+    borderRadius: 1,
+  },
+  calBody: {
+    width: 12,
+    height: 10.5,
+    borderWidth: 1.3,
+    borderRadius: 2,
+    overflow: 'hidden',
+  },
+  calHeader: {
+    height: 3,
+    borderBottomWidth: 1.2,
+  },
+  chevron: {
+    width: 8,
+    height: 8,
+    borderTopWidth: 1.8,
+    borderRightWidth: 1.8,
+    transform: [{ rotate: '45deg' }],
+    marginRight: 2,
+  },
 });
