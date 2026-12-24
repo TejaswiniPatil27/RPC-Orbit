@@ -31,10 +31,10 @@ export declare class DocumentsController {
         }[];
     } & {
         id: string;
-        createdAt: Date;
         updatedAt: Date;
-        departmentId: string | null;
         employeeId: string | null;
+        createdAt: Date;
+        departmentId: string | null;
         title: string;
         category: import(".prisma/client").$Enums.DocumentCategory;
         allowedRoles: import(".prisma/client").$Enums.UserRole[];
@@ -45,14 +45,14 @@ export declare class DocumentsController {
         uploadedById: string;
     }>;
     findAll(user: AuthUser, category?: DocumentCategory): Promise<({
-        department: {
-            id: string;
-            name: string;
-        } | null;
         employee: {
             id: string;
             employeeCode: string;
             fullName: string;
+        } | null;
+        department: {
+            id: string;
+            name: string;
         } | null;
         uploadedBy: {
             id: string;
@@ -67,10 +67,10 @@ export declare class DocumentsController {
         }[];
     } & {
         id: string;
-        createdAt: Date;
         updatedAt: Date;
-        departmentId: string | null;
         employeeId: string | null;
+        createdAt: Date;
+        departmentId: string | null;
         title: string;
         category: import(".prisma/client").$Enums.DocumentCategory;
         allowedRoles: import(".prisma/client").$Enums.UserRole[];

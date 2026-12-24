@@ -2,12 +2,14 @@ import { Injectable, ForbiddenException, NotFoundException } from '@nestjs/commo
 import { DocumentCategory, UserRole } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { S3Service } from '../s3/s3.service';
+import { AuditService } from '../audit/audit.service';
 
 @Injectable()
 export class DocumentsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly s3: S3Service,
+    private readonly audit: AuditService,
   ) {}
 
   async getUploadUrl(fileName: string, mimeType: string, folder = 'documents') {
@@ -29,7 +31,7 @@ export class DocumentsService {
     },
     uploadedById: string,
   ) {
-    return this.prisma.document.create({
+    const doc = await this.prisma.document.create({
       data: {
         title: dto.title,
         category: dto.category,
@@ -49,6 +51,16 @@ export class DocumentsService {
       },
       include: { versions: true },
     });
+
+    await this.audit.log({
+      actorId: uploadedById,
+      action: 'UPLOAD_DOCUMENT',
+      entityType: 'Document',
+      entityId: doc.id,
+      after: doc,
+    });
+
+    return doc;
   }
 
   async findAll(user: { id: string; role: string }, category?: DocumentCategory) {

@@ -1,10 +1,12 @@
 import { DocumentCategory, UserRole } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { S3Service } from '../s3/s3.service';
+import { AuditService } from '../audit/audit.service';
 export declare class DocumentsService {
     private readonly prisma;
     private readonly s3;
-    constructor(prisma: PrismaService, s3: S3Service);
+    private readonly audit;
+    constructor(prisma: PrismaService, s3: S3Service, audit: AuditService);
     getUploadUrl(fileName: string, mimeType: string, folder?: string): Promise<{
         s3Key: string;
         uploadUrl: string;
@@ -28,10 +30,10 @@ export declare class DocumentsService {
         }[];
     } & {
         id: string;
-        createdAt: Date;
         updatedAt: Date;
-        departmentId: string | null;
         employeeId: string | null;
+        createdAt: Date;
+        departmentId: string | null;
         title: string;
         category: import(".prisma/client").$Enums.DocumentCategory;
         allowedRoles: import(".prisma/client").$Enums.UserRole[];
@@ -45,14 +47,14 @@ export declare class DocumentsService {
         id: string;
         role: string;
     }, category?: DocumentCategory): Promise<({
-        department: {
-            id: string;
-            name: string;
-        } | null;
         employee: {
             id: string;
             employeeCode: string;
             fullName: string;
+        } | null;
+        department: {
+            id: string;
+            name: string;
         } | null;
         uploadedBy: {
             id: string;
@@ -67,10 +69,10 @@ export declare class DocumentsService {
         }[];
     } & {
         id: string;
-        createdAt: Date;
         updatedAt: Date;
-        departmentId: string | null;
         employeeId: string | null;
+        createdAt: Date;
+        departmentId: string | null;
         title: string;
         category: import(".prisma/client").$Enums.DocumentCategory;
         allowedRoles: import(".prisma/client").$Enums.UserRole[];

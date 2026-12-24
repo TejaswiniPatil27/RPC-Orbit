@@ -16,6 +16,7 @@ const schedule_1 = require("@nestjs/schedule");
 const client_1 = require("@prisma/client");
 const prisma_service_1 = require("../prisma/prisma.service");
 const notifications_service_1 = require("../notifications/notifications.service");
+const audit_service_1 = require("../audit/audit.service");
 const TASK_INCLUDE = {
     assignee: { select: { id: true, employeeCode: true, fullName: true } },
     department: { select: { id: true, name: true } },
@@ -24,10 +25,12 @@ const TASK_INCLUDE = {
 let TasksService = TasksService_1 = class TasksService {
     prisma;
     notifications;
+    audit;
     logger = new common_1.Logger(TasksService_1.name);
-    constructor(prisma, notifications) {
+    constructor(prisma, notifications, audit) {
         this.prisma = prisma;
         this.notifications = notifications;
+        this.audit = audit;
     }
     async nextTaskNumber() {
         const last = await this.prisma.task.findFirst({
@@ -70,6 +73,13 @@ let TasksService = TasksService_1 = class TasksService {
                 createdById,
             },
             include: TASK_INCLUDE,
+        });
+        await this.audit.log({
+            actorId: createdById,
+            action: 'TASK_CREATED',
+            entityType: 'Task',
+            entityId: task.id,
+            after: task,
         });
         if (dto.assigneeId) {
             await this.notifications.notifyUser({
@@ -303,6 +313,14 @@ let TasksService = TasksService_1 = class TasksService {
             },
             include: TASK_INCLUDE,
         });
+        await this.audit.log({
+            actorId: userId,
+            action: 'TASK_UPDATED',
+            entityType: 'Task',
+            entityId: updated.id,
+            before: existing,
+            after: updated,
+        });
         if (dto.assigneeId && dto.assigneeId !== existing.assigneeId) {
             await this.notifications.notifyUser({
                 userId: dto.assigneeId,
@@ -336,7 +354,23 @@ let TasksService = TasksService_1 = class TasksService {
                 },
             }),
         ]);
-        return this.findOne(updatedTask.id);
+        const fullTask = await this.findOne(updatedTask.id);
+        await this.audit.log({
+            actorId: userId,
+            action: 'TASK_PROGRESS_UPDATED',
+            entityType: 'Task',
+            entityId: updatedTask.id,
+            before: {
+                status: task.status,
+                completionDate: task.completionDate,
+            },
+            after: {
+                status: updatedTask.status,
+                completionDate: updatedTask.completionDate,
+                progressUpdate: dto.progressUpdate?.trim() || null,
+            },
+        });
+        return fullTask;
     }
     async getHistory(id) {
         const task = await this.prisma.task.findUnique({ where: { id }, select: { id: true } });
@@ -351,10 +385,18 @@ let TasksService = TasksService_1 = class TasksService {
         });
     }
     async addComment(taskId, authorId, content) {
-        return this.prisma.taskComment.create({
+        const comment = await this.prisma.taskComment.create({
             data: { taskId, authorId, content },
             include: { author: { select: { id: true, fullName: true } } },
         });
+        await this.audit.log({
+            actorId: authorId,
+            action: 'TASK_COMMENT_ADDED',
+            entityType: 'TaskComment',
+            entityId: comment.id,
+            after: comment,
+        });
+        return comment;
     }
     async checkOverdueTasks() {
         const overdue = await this.prisma.task.findMany({
@@ -388,6 +430,7 @@ __decorate([
 exports.TasksService = TasksService = TasksService_1 = __decorate([
     (0, common_1.Injectable)(),
     __metadata("design:paramtypes", [prisma_service_1.PrismaService,
-        notifications_service_1.NotificationsService])
+        notifications_service_1.NotificationsService,
+        audit_service_1.AuditService])
 ], TasksService);
 //# sourceMappingURL=tasks.service.js.map

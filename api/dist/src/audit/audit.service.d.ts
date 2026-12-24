@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 export interface AuditEntryInput {
     actorId?: string;
@@ -8,25 +9,32 @@ export interface AuditEntryInput {
     after?: unknown;
     ipAddress?: string;
 }
+export interface FindAuditLogsParams {
+    entityType?: string;
+    action?: string;
+    actorId?: string;
+    platform?: string;
+    search?: string;
+    from?: string;
+    to?: string;
+    limit?: number;
+}
 export declare class AuditService {
     private readonly prisma;
     constructor(prisma: PrismaService);
+    private resolveIpAddress;
     log(entry: AuditEntryInput): Promise<{
         id: string;
-        createdAt: Date;
         action: string;
         entityType: string;
         entityId: string;
-        before: import("@prisma/client/runtime/library").JsonValue | null;
-        after: import("@prisma/client/runtime/library").JsonValue | null;
+        before: Prisma.JsonValue | null;
+        after: Prisma.JsonValue | null;
         ipAddress: string | null;
+        createdAt: Date;
         actorId: string | null;
     }>;
-    findAll(params: {
-        entityType?: string;
-        actorId?: string;
-        limit?: number;
-    }): Promise<({
+    findAll(params: FindAuditLogsParams): Promise<({
         actor: {
             id: string;
             employeeCode: string;
@@ -35,13 +43,13 @@ export declare class AuditService {
         } | null;
     } & {
         id: string;
-        createdAt: Date;
         action: string;
         entityType: string;
         entityId: string;
-        before: import("@prisma/client/runtime/library").JsonValue | null;
-        after: import("@prisma/client/runtime/library").JsonValue | null;
+        before: Prisma.JsonValue | null;
+        after: Prisma.JsonValue | null;
         ipAddress: string | null;
+        createdAt: Date;
         actorId: string | null;
     })[]>;
 }

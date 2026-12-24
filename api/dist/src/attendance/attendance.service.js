@@ -84,7 +84,7 @@ let AttendanceService = class AttendanceService {
         const now = new Date();
         const { isLate, lateMinutes } = this.computeLateMinutes(now, employee.shiftStartTime, employee.graceMinutes, employee.isFlexibleShift);
         const status = dto.mode === client_1.PunchMode.LIVE_WFH ? client_1.AttendanceStatus.WORK_FROM_HOME : client_1.AttendanceStatus.PRESENT;
-        return this.prisma.attendanceRecord.upsert({
+        const record = await this.prisma.attendanceRecord.upsert({
             where: { employeeId_date: { employeeId, date: today } },
             update: {
                 punchInTime: now,
@@ -111,6 +111,15 @@ let AttendanceService = class AttendanceService {
                 lateMinutes,
             },
         });
+        await this.audit.log({
+            actorId: employeeId,
+            action: 'ATTENDANCE_PUNCH_IN',
+            entityType: 'Attendance',
+            entityId: record.id,
+            before: existing || undefined,
+            after: record,
+        });
+        return record;
     }
     async submitDailyWorkStatus(employeeId, dto) {
         const today = this.getTodayDateOnly();
@@ -155,6 +164,13 @@ let AttendanceService = class AttendanceService {
                 entityId: result.id,
             });
         }
+        await this.audit.log({
+            actorId: employeeId,
+            action: 'ATTENDANCE_DAILY_STATUS_SUBMITTED',
+            entityType: 'DailyWorkStatus',
+            entityId: result.id,
+            after: result,
+        });
         return result;
     }
     async punchOut(employeeId, dto) {
@@ -173,7 +189,7 @@ let AttendanceService = class AttendanceService {
         }
         const now = new Date();
         const workingMinutes = Math.max(0, Math.round((now.getTime() - record.punchInTime.getTime()) / 60000));
-        return this.prisma.attendanceRecord.update({
+        const updated = await this.prisma.attendanceRecord.update({
             where: { id: record.id },
             data: {
                 punchOutTime: now,
@@ -182,6 +198,15 @@ let AttendanceService = class AttendanceService {
                 workingMinutes,
             },
         });
+        await this.audit.log({
+            actorId: employeeId,
+            action: 'ATTENDANCE_PUNCH_OUT',
+            entityType: 'Attendance',
+            entityId: updated.id,
+            before: record,
+            after: updated,
+        });
+        return updated;
     }
     async getTodayStatus(employeeId) {
         const today = this.getTodayDateOnly();
@@ -233,20 +258,37 @@ let AttendanceService = class AttendanceService {
     getGeofences() {
         return this.prisma.geofenceLocation.findMany({ orderBy: { name: 'asc' } });
     }
-    createGeofence(dto) {
-        return this.prisma.geofenceLocation.create({ data: dto });
+    async createGeofence(dto, actorId) {
+        const created = await this.prisma.geofenceLocation.create({ data: dto });
+        await this.audit.log({
+            actorId,
+            action: 'GEOFENCE_CREATED',
+            entityType: 'GeofenceLocation',
+            entityId: created.id,
+            after: created,
+        });
+        return created;
     }
-    async updateGeofence(id, dto) {
+    async updateGeofence(id, dto, actorId) {
         const existing = await this.prisma.geofenceLocation.findUnique({ where: { id } });
         if (!existing) {
             throw new common_1.NotFoundException('Geofence location not found');
         }
-        return this.prisma.geofenceLocation.update({
+        const updated = await this.prisma.geofenceLocation.update({
             where: { id },
             data: dto,
         });
+        await this.audit.log({
+            actorId,
+            action: 'GEOFENCE_UPDATED',
+            entityType: 'GeofenceLocation',
+            entityId: updated.id,
+            before: existing,
+            after: updated,
+        });
+        return updated;
     }
-    async deleteGeofence(id) {
+    async deleteGeofence(id, actorId) {
         const existing = await this.prisma.geofenceLocation.findUnique({ where: { id } });
         if (!existing) {
             throw new common_1.NotFoundException('Geofence location not found');
@@ -258,6 +300,13 @@ let AttendanceService = class AttendanceService {
             }),
             this.prisma.geofenceLocation.delete({ where: { id } }),
         ]);
+        await this.audit.log({
+            actorId,
+            action: 'GEOFENCE_DELETED',
+            entityType: 'GeofenceLocation',
+            entityId: id,
+            before: existing,
+        });
         return { deleted: true, id };
     }
     getWeeklyOffs() {
@@ -278,7 +327,7 @@ let AttendanceService = class AttendanceService {
         return updated;
     }
     async requestCorrection(employeeId, dto) {
-        return this.prisma.attendanceCorrectionRequest.create({
+        const created = await this.prisma.attendanceCorrectionRequest.create({
             data: {
                 employeeId,
                 date: new Date(`${dto.date}T00:00:00.000Z`),
@@ -287,6 +336,14 @@ let AttendanceService = class AttendanceService {
                 reason: dto.reason,
             },
         });
+        await this.audit.log({
+            actorId: employeeId,
+            action: 'ATTENDANCE_CORRECTION_REQUESTED',
+            entityType: 'AttendanceCorrection',
+            entityId: created.id,
+            after: created,
+        });
+        return created;
     }
     async getCorrectionRequests(status) {
         return this.prisma.attendanceCorrectionRequest.findMany({
@@ -296,6 +353,7 @@ let AttendanceService = class AttendanceService {
         });
     }
     async reviewCorrection(id, status, remarks, reviewerId) {
+        const existing = await this.prisma.attendanceCorrectionRequest.findUnique({ where: { id } });
         const req = await this.prisma.attendanceCorrectionRequest.update({
             where: { id },
             data: { status, reviewRemarks: remarks, reviewedById: reviewerId, reviewedAt: new Date() },
@@ -325,16 +383,32 @@ let AttendanceService = class AttendanceService {
             type: 'ATTENDANCE',
             entityId: id,
         });
+        await this.audit.log({
+            actorId: reviewerId,
+            action: 'ATTENDANCE_CORRECTION_REVIEWED',
+            entityType: 'AttendanceCorrection',
+            entityId: req.id,
+            before: existing || undefined,
+            after: req,
+        });
         return req;
     }
     async requestWfh(employeeId, dto) {
-        return this.prisma.wfhRequest.create({
+        const created = await this.prisma.wfhRequest.create({
             data: {
                 employeeId,
                 date: new Date(`${dto.date}T00:00:00.000Z`),
                 reason: dto.reason,
             },
         });
+        await this.audit.log({
+            actorId: employeeId,
+            action: 'WFH_REQUESTED',
+            entityType: 'WfhRequest',
+            entityId: created.id,
+            after: created,
+        });
+        return created;
     }
     async getWfhRequests(status) {
         return this.prisma.wfhRequest.findMany({
@@ -344,6 +418,7 @@ let AttendanceService = class AttendanceService {
         });
     }
     async reviewWfh(id, status, remarks, reviewerId) {
+        const existing = await this.prisma.wfhRequest.findUnique({ where: { id } });
         const req = await this.prisma.wfhRequest.update({
             where: { id },
             data: { status, reviewRemarks: remarks, reviewedById: reviewerId, reviewedAt: new Date() },
@@ -354,6 +429,14 @@ let AttendanceService = class AttendanceService {
             body: remarks || `Your WFH request has been ${status.toLowerCase()}.`,
             type: 'ATTENDANCE',
             entityId: id,
+        });
+        await this.audit.log({
+            actorId: reviewerId,
+            action: 'WFH_REVIEWED',
+            entityType: 'WfhRequest',
+            entityId: req.id,
+            before: existing || undefined,
+            after: req,
         });
         return req;
     }

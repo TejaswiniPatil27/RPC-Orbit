@@ -7,6 +7,7 @@ export const api = axios.create({
 });
 
 api.interceptors.request.use((config) => {
+  config.headers['x-client-platform'] = 'web';
   const token = localStorage.getItem('rpc_orbit_token');
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;

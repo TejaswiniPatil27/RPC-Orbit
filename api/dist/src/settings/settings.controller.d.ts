@@ -1,55 +1,56 @@
 import { SettingsService } from './settings.service';
+import { AuthUser } from '../common/decorators/current-user.decorator';
 export declare class SettingsController {
     private readonly settingsService;
     constructor(settingsService: SettingsService);
     getDepartments(): import(".prisma/client").Prisma.PrismaPromise<{
         id: string;
+        updatedAt: Date;
         name: string;
+        createdAt: Date;
         description: string | null;
         isActive: boolean;
-        createdAt: Date;
-        updatedAt: Date;
     }[]>;
     createDepartment(body: {
         name: string;
         description?: string;
-    }): import(".prisma/client").Prisma.Prisma__DepartmentClient<{
+    }, user: AuthUser): Promise<{
         id: string;
+        updatedAt: Date;
         name: string;
+        createdAt: Date;
         description: string | null;
         isActive: boolean;
-        createdAt: Date;
-        updatedAt: Date;
-    }, never, import("@prisma/client/runtime/library").DefaultArgs>;
+    }>;
     getDesignations(): import(".prisma/client").Prisma.PrismaPromise<{
         id: string;
-        name: string;
-        isActive: boolean;
-        createdAt: Date;
         updatedAt: Date;
+        name: string;
+        createdAt: Date;
+        isActive: boolean;
     }[]>;
-    createDesignation(name: string): import(".prisma/client").Prisma.Prisma__DesignationClient<{
+    createDesignation(name: string, user: AuthUser): Promise<{
         id: string;
-        name: string;
-        isActive: boolean;
-        createdAt: Date;
         updatedAt: Date;
-    }, never, import("@prisma/client/runtime/library").DefaultArgs>;
+        name: string;
+        createdAt: Date;
+        isActive: boolean;
+    }>;
     getAnnouncements(): import(".prisma/client").Prisma.PrismaPromise<{
         id: string;
-        isActive: boolean;
         createdAt: Date;
+        isActive: boolean;
         title: string;
         content: string;
     }[]>;
     createAnnouncement(body: {
         title: string;
         content: string;
-    }): import(".prisma/client").Prisma.Prisma__AnnouncementClient<{
+    }, user: AuthUser): Promise<{
         id: string;
-        isActive: boolean;
         createdAt: Date;
+        isActive: boolean;
         title: string;
         content: string;
-    }, never, import("@prisma/client/runtime/library").DefaultArgs>;
+    }>;
 }

@@ -17,9 +17,23 @@ export class AuditController {
   @Get()
   findAll(
     @Query('entityType') entityType?: string,
+    @Query('action') action?: string,
     @Query('actorId') actorId?: string,
+    @Query('platform') platform?: string,
+    @Query('search') search?: string,
+    @Query('from') from?: string,
+    @Query('to') to?: string,
     @Query('limit') limit?: number,
   ) {
-    return this.auditService.findAll({ entityType, actorId, limit });
+    return this.auditService.findAll({
+      entityType,
+      action,
+      actorId,
+      platform,
+      search,
+      from,
+      to,
+      limit,
+    });
   }
 }

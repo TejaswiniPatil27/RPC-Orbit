@@ -45,5 +45,13 @@ describe('AttendanceService — Daily Work Status Punch-Out Gate', () => {
     const service = new AttendanceService(mockPrisma, mockAudit, mockNotifications);
     const result = await service.punchOut('emp-1', { latitude: 19.076, longitude: 72.8777 });
     expect(result.workingMinutes).toBe(60);
+    expect(mockAudit.log).toHaveBeenCalledWith(
+      expect.objectContaining({
+        actorId: 'emp-1',
+        action: 'ATTENDANCE_PUNCH_OUT',
+        entityType: 'Attendance',
+        entityId: 'rec-1',
+      }),
+    );
   });
 });

@@ -3,6 +3,7 @@ import { Cron, CronExpression } from '@nestjs/schedule';
 import { EmploymentStatus, Prisma, TaskPriority, TaskStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
+import { AuditService } from '../audit/audit.service';
 import { CreateTaskDto, FilterTasksDto, UpdateTaskDto, UpdateTaskProgressDto } from './dto/task.dto';
 
 const TASK_INCLUDE = {
@@ -18,6 +19,7 @@ export class TasksService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly notifications: NotificationsService,
+    private readonly audit: AuditService,
   ) {}
 
   private async nextTaskNumber(): Promise<string> {
@@ -63,6 +65,14 @@ export class TasksService {
         createdById,
       },
       include: TASK_INCLUDE,
+    });
+
+    await this.audit.log({
+      actorId: createdById,
+      action: 'TASK_CREATED',
+      entityType: 'Task',
+      entityId: task.id,
+      after: task,
     });
 
     if (dto.assigneeId) {
@@ -328,6 +338,15 @@ export class TasksService {
       include: TASK_INCLUDE,
     });
 
+    await this.audit.log({
+      actorId: userId,
+      action: 'TASK_UPDATED',
+      entityType: 'Task',
+      entityId: updated.id,
+      before: existing,
+      after: updated,
+    });
+
     if (dto.assigneeId && dto.assigneeId !== existing.assigneeId) {
       await this.notifications.notifyUser({
         userId: dto.assigneeId,
@@ -364,7 +383,24 @@ export class TasksService {
       }),
     ]);
 
-    return this.findOne(updatedTask.id);
+    const fullTask = await this.findOne(updatedTask.id);
+    await this.audit.log({
+      actorId: userId,
+      action: 'TASK_PROGRESS_UPDATED',
+      entityType: 'Task',
+      entityId: updatedTask.id,
+      before: {
+        status: task.status,
+        completionDate: task.completionDate,
+      },
+      after: {
+        status: updatedTask.status,
+        completionDate: updatedTask.completionDate,
+        progressUpdate: dto.progressUpdate?.trim() || null,
+      },
+    });
+
+    return fullTask;
   }
 
   async getHistory(id: string) {
@@ -381,10 +417,20 @@ export class TasksService {
   }
 
   async addComment(taskId: string, authorId: string, content: string) {
-    return this.prisma.taskComment.create({
+    const comment = await this.prisma.taskComment.create({
       data: { taskId, authorId, content },
       include: { author: { select: { id: true, fullName: true } } },
     });
+
+    await this.audit.log({
+      actorId: authorId,
+      action: 'TASK_COMMENT_ADDED',
+      entityType: 'TaskComment',
+      entityId: comment.id,
+      after: comment,
+    });
+
+    return comment;
   }
 
   @Cron(CronExpression.EVERY_DAY_AT_9AM)

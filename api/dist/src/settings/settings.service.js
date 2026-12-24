@@ -12,33 +12,61 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.SettingsService = void 0;
 const common_1 = require("@nestjs/common");
 const prisma_service_1 = require("../prisma/prisma.service");
+const audit_service_1 = require("../audit/audit.service");
 let SettingsService = class SettingsService {
     prisma;
-    constructor(prisma) {
+    audit;
+    constructor(prisma, audit) {
         this.prisma = prisma;
+        this.audit = audit;
     }
     getDepartments() {
         return this.prisma.department.findMany({ where: { isActive: true }, orderBy: { name: 'asc' } });
     }
-    createDepartment(name, description) {
-        return this.prisma.department.create({ data: { name, description } });
+    async createDepartment(name, description, actorId) {
+        const created = await this.prisma.department.create({ data: { name, description } });
+        await this.audit.log({
+            actorId,
+            action: 'CREATE_DEPARTMENT',
+            entityType: 'Department',
+            entityId: created.id,
+            after: created,
+        });
+        return created;
     }
     getDesignations() {
         return this.prisma.designation.findMany({ where: { isActive: true }, orderBy: { name: 'asc' } });
     }
-    createDesignation(name) {
-        return this.prisma.designation.create({ data: { name } });
+    async createDesignation(name, actorId) {
+        const created = await this.prisma.designation.create({ data: { name } });
+        await this.audit.log({
+            actorId,
+            action: 'CREATE_DESIGNATION',
+            entityType: 'Designation',
+            entityId: created.id,
+            after: created,
+        });
+        return created;
     }
     getAnnouncements() {
         return this.prisma.announcement.findMany({ where: { isActive: true }, orderBy: { createdAt: 'desc' } });
     }
-    createAnnouncement(title, content) {
-        return this.prisma.announcement.create({ data: { title, content } });
+    async createAnnouncement(title, content, actorId) {
+        const created = await this.prisma.announcement.create({ data: { title, content } });
+        await this.audit.log({
+            actorId,
+            action: 'CREATE_ANNOUNCEMENT',
+            entityType: 'Announcement',
+            entityId: created.id,
+            after: created,
+        });
+        return created;
     }
 };
 exports.SettingsService = SettingsService;
 exports.SettingsService = SettingsService = __decorate([
     (0, common_1.Injectable)(),
-    __metadata("design:paramtypes", [prisma_service_1.PrismaService])
+    __metadata("design:paramtypes", [prisma_service_1.PrismaService,
+        audit_service_1.AuditService])
 ], SettingsService);
 //# sourceMappingURL=settings.service.js.map

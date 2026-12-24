@@ -48,14 +48,14 @@ let AttendanceController = class AttendanceController {
     getGeofences() {
         return this.attendanceService.getGeofences();
     }
-    createGeofence(dto) {
-        return this.attendanceService.createGeofence(dto);
+    createGeofence(dto, user) {
+        return this.attendanceService.createGeofence(dto, user.id);
     }
-    updateGeofence(id, dto) {
-        return this.attendanceService.updateGeofence(id, dto);
+    updateGeofence(id, dto, user) {
+        return this.attendanceService.updateGeofence(id, dto, user.id);
     }
-    deleteGeofence(id) {
-        return this.attendanceService.deleteGeofence(id);
+    deleteGeofence(id, user) {
+        return this.attendanceService.deleteGeofence(id, user.id);
     }
     getWeeklyOffs() {
         return this.attendanceService.getWeeklyOffs();
@@ -143,8 +143,9 @@ __decorate([
     (0, common_1.Post)('geofences'),
     (0, roles_decorator_1.Roles)(client_1.UserRole.SUPER_ADMIN, client_1.UserRole.ADMIN_HR),
     __param(0, (0, common_1.Body)()),
+    __param(1, (0, current_user_decorator_1.CurrentUser)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [attendance_dto_1.CreateGeofenceDto]),
+    __metadata("design:paramtypes", [attendance_dto_1.CreateGeofenceDto, Object]),
     __metadata("design:returntype", void 0)
 ], AttendanceController.prototype, "createGeofence", null);
 __decorate([
@@ -152,16 +153,18 @@ __decorate([
     (0, roles_decorator_1.Roles)(client_1.UserRole.SUPER_ADMIN, client_1.UserRole.ADMIN_HR),
     __param(0, (0, common_1.Param)('id')),
     __param(1, (0, common_1.Body)()),
+    __param(2, (0, current_user_decorator_1.CurrentUser)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [String, attendance_dto_1.UpdateGeofenceDto]),
+    __metadata("design:paramtypes", [String, attendance_dto_1.UpdateGeofenceDto, Object]),
     __metadata("design:returntype", void 0)
 ], AttendanceController.prototype, "updateGeofence", null);
 __decorate([
     (0, common_1.Delete)('geofences/:id'),
     (0, roles_decorator_1.Roles)(client_1.UserRole.SUPER_ADMIN, client_1.UserRole.ADMIN_HR),
     __param(0, (0, common_1.Param)('id')),
+    __param(1, (0, current_user_decorator_1.CurrentUser)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [String]),
+    __metadata("design:paramtypes", [String, Object]),
     __metadata("design:returntype", void 0)
 ], AttendanceController.prototype, "deleteGeofence", null);
 __decorate([

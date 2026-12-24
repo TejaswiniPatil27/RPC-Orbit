@@ -119,6 +119,14 @@ export class LeavesService {
       });
     }
 
+    await this.audit.log({
+      actorId: employeeId,
+      action: 'APPLY_LEAVE',
+      entityType: 'LeaveRequest',
+      entityId: leave.id,
+      after: leave,
+    });
+
     return leave;
   }
 

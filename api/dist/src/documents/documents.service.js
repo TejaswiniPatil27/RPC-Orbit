@@ -14,12 +14,15 @@ const common_1 = require("@nestjs/common");
 const client_1 = require("@prisma/client");
 const prisma_service_1 = require("../prisma/prisma.service");
 const s3_service_1 = require("../s3/s3.service");
+const audit_service_1 = require("../audit/audit.service");
 let DocumentsService = class DocumentsService {
     prisma;
     s3;
-    constructor(prisma, s3) {
+    audit;
+    constructor(prisma, s3, audit) {
         this.prisma = prisma;
         this.s3 = s3;
+        this.audit = audit;
     }
     async getUploadUrl(fileName, mimeType, folder = 'documents') {
         const sanitized = fileName.replace(/[^a-zA-Z0-9._-]/g, '_');
@@ -27,7 +30,7 @@ let DocumentsService = class DocumentsService {
         return this.s3.getUploadPresignedUrl(key, mimeType);
     }
     async createRecord(dto, uploadedById) {
-        return this.prisma.document.create({
+        const doc = await this.prisma.document.create({
             data: {
                 title: dto.title,
                 category: dto.category,
@@ -47,6 +50,14 @@ let DocumentsService = class DocumentsService {
             },
             include: { versions: true },
         });
+        await this.audit.log({
+            actorId: uploadedById,
+            action: 'UPLOAD_DOCUMENT',
+            entityType: 'Document',
+            entityId: doc.id,
+            after: doc,
+        });
+        return doc;
     }
     async findAll(user, category) {
         const adminRoles = [client_1.UserRole.SUPER_ADMIN, client_1.UserRole.ADMIN_HR, client_1.UserRole.MANAGEMENT];
@@ -88,6 +99,7 @@ exports.DocumentsService = DocumentsService;
 exports.DocumentsService = DocumentsService = __decorate([
     (0, common_1.Injectable)(),
     __metadata("design:paramtypes", [prisma_service_1.PrismaService,
-        s3_service_1.S3Service])
+        s3_service_1.S3Service,
+        audit_service_1.AuditService])
 ], DocumentsService);
 //# sourceMappingURL=documents.service.js.map

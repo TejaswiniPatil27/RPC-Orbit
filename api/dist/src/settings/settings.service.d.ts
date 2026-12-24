@@ -1,49 +1,51 @@
 import { PrismaService } from '../prisma/prisma.service';
+import { AuditService } from '../audit/audit.service';
 export declare class SettingsService {
     private readonly prisma;
-    constructor(prisma: PrismaService);
+    private readonly audit;
+    constructor(prisma: PrismaService, audit: AuditService);
     getDepartments(): import(".prisma/client").Prisma.PrismaPromise<{
         id: string;
+        updatedAt: Date;
         name: string;
+        createdAt: Date;
         description: string | null;
         isActive: boolean;
-        createdAt: Date;
-        updatedAt: Date;
     }[]>;
-    createDepartment(name: string, description?: string): import(".prisma/client").Prisma.Prisma__DepartmentClient<{
+    createDepartment(name: string, description?: string, actorId?: string): Promise<{
         id: string;
+        updatedAt: Date;
         name: string;
+        createdAt: Date;
         description: string | null;
         isActive: boolean;
-        createdAt: Date;
-        updatedAt: Date;
-    }, never, import("@prisma/client/runtime/library").DefaultArgs>;
+    }>;
     getDesignations(): import(".prisma/client").Prisma.PrismaPromise<{
         id: string;
-        name: string;
-        isActive: boolean;
-        createdAt: Date;
         updatedAt: Date;
+        name: string;
+        createdAt: Date;
+        isActive: boolean;
     }[]>;
-    createDesignation(name: string): import(".prisma/client").Prisma.Prisma__DesignationClient<{
+    createDesignation(name: string, actorId?: string): Promise<{
         id: string;
-        name: string;
-        isActive: boolean;
-        createdAt: Date;
         updatedAt: Date;
-    }, never, import("@prisma/client/runtime/library").DefaultArgs>;
+        name: string;
+        createdAt: Date;
+        isActive: boolean;
+    }>;
     getAnnouncements(): import(".prisma/client").Prisma.PrismaPromise<{
         id: string;
-        isActive: boolean;
         createdAt: Date;
+        isActive: boolean;
         title: string;
         content: string;
     }[]>;
-    createAnnouncement(title: string, content: string): import(".prisma/client").Prisma.Prisma__AnnouncementClient<{
+    createAnnouncement(title: string, content: string, actorId?: string): Promise<{
         id: string;
-        isActive: boolean;
         createdAt: Date;
+        isActive: boolean;
         title: string;
         content: string;
-    }, never, import("@prisma/client/runtime/library").DefaultArgs>;
+    }>;
 }

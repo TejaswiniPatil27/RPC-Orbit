@@ -25,18 +25,32 @@ let AuditController = class AuditController {
     constructor(auditService) {
         this.auditService = auditService;
     }
-    findAll(entityType, actorId, limit) {
-        return this.auditService.findAll({ entityType, actorId, limit });
+    findAll(entityType, action, actorId, platform, search, from, to, limit) {
+        return this.auditService.findAll({
+            entityType,
+            action,
+            actorId,
+            platform,
+            search,
+            from,
+            to,
+            limit,
+        });
     }
 };
 exports.AuditController = AuditController;
 __decorate([
     (0, common_1.Get)(),
     __param(0, (0, common_1.Query)('entityType')),
-    __param(1, (0, common_1.Query)('actorId')),
-    __param(2, (0, common_1.Query)('limit')),
+    __param(1, (0, common_1.Query)('action')),
+    __param(2, (0, common_1.Query)('actorId')),
+    __param(3, (0, common_1.Query)('platform')),
+    __param(4, (0, common_1.Query)('search')),
+    __param(5, (0, common_1.Query)('from')),
+    __param(6, (0, common_1.Query)('to')),
+    __param(7, (0, common_1.Query)('limit')),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [String, String, Number]),
+    __metadata("design:paramtypes", [String, String, String, String, String, String, String, Number]),
     __metadata("design:returntype", void 0)
 ], AuditController.prototype, "findAll", null);
 exports.AuditController = AuditController = __decorate([

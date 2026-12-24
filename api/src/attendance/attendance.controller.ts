@@ -69,20 +69,24 @@ export class AttendanceController {
 
   @Post('geofences')
   @Roles(UserRole.SUPER_ADMIN, UserRole.ADMIN_HR)
-  createGeofence(@Body() dto: CreateGeofenceDto) {
-    return this.attendanceService.createGeofence(dto);
+  createGeofence(@Body() dto: CreateGeofenceDto, @CurrentUser() user: AuthUser) {
+    return this.attendanceService.createGeofence(dto, user.id);
   }
 
   @Patch('geofences/:id')
   @Roles(UserRole.SUPER_ADMIN, UserRole.ADMIN_HR)
-  updateGeofence(@Param('id') id: string, @Body() dto: UpdateGeofenceDto) {
-    return this.attendanceService.updateGeofence(id, dto);
+  updateGeofence(
+    @Param('id') id: string,
+    @Body() dto: UpdateGeofenceDto,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.attendanceService.updateGeofence(id, dto, user.id);
   }
 
   @Delete('geofences/:id')
   @Roles(UserRole.SUPER_ADMIN, UserRole.ADMIN_HR)
-  deleteGeofence(@Param('id') id: string) {
-    return this.attendanceService.deleteGeofence(id);
+  deleteGeofence(@Param('id') id: string, @CurrentUser() user: AuthUser) {
+    return this.attendanceService.deleteGeofence(id, user.id);
   }
 
   @Get('weekly-offs')

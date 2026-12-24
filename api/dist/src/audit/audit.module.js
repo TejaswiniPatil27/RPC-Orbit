@@ -8,8 +8,10 @@ var __decorate = (this && this.__decorate) || function (decorators, target, key,
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.AuditModule = void 0;
 const common_1 = require("@nestjs/common");
+const core_1 = require("@nestjs/core");
 const audit_service_1 = require("./audit.service");
 const audit_controller_1 = require("./audit.controller");
+const audit_context_interceptor_1 = require("./audit-context.interceptor");
 let AuditModule = class AuditModule {
 };
 exports.AuditModule = AuditModule;
@@ -17,7 +19,13 @@ exports.AuditModule = AuditModule = __decorate([
     (0, common_1.Global)(),
     (0, common_1.Module)({
         controllers: [audit_controller_1.AuditController],
-        providers: [audit_service_1.AuditService],
+        providers: [
+            audit_service_1.AuditService,
+            {
+                provide: core_1.APP_INTERCEPTOR,
+                useClass: audit_context_interceptor_1.AuditContextInterceptor,
+            },
+        ],
         exports: [audit_service_1.AuditService],
     })
 ], AuditModule);

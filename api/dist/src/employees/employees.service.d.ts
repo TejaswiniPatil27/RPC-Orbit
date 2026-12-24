@@ -10,27 +10,25 @@ export declare class EmployeesService {
     create(dto: CreateEmployeeDto, actorId: string): Promise<{
         department: {
             id: string;
+            createdAt: Date;
             name: string;
+            updatedAt: Date;
             description: string | null;
             isActive: boolean;
-            createdAt: Date;
-            updatedAt: Date;
         } | null;
         designation: {
             id: string;
-            name: string;
-            isActive: boolean;
             createdAt: Date;
+            name: string;
             updatedAt: Date;
+            isActive: boolean;
         } | null;
     } & {
         id: string;
         createdAt: Date;
-        updatedAt: Date;
-        address: string | null;
         employeeCode: string;
-        loginEmail: string;
         fullName: string;
+        loginEmail: string;
         passwordHash: string;
         role: import(".prisma/client").$Enums.UserRole;
         departmentId: string | null;
@@ -44,6 +42,7 @@ export declare class EmployeesService {
         mobileNumber: string | null;
         personalEmail: string | null;
         reportingManagerId: string | null;
+        address: string | null;
         profilePhotoS3Key: string | null;
         remarks: string | null;
         shiftStartTime: string;
@@ -56,6 +55,7 @@ export declare class EmployeesService {
         individualEmailStatus: import(".prisma/client").$Enums.MailboxStatus;
         fcmTokens: string[];
         lastActiveAt: Date | null;
+        updatedAt: Date;
     }>;
     findAll(filters: {
         search?: string;
@@ -63,17 +63,9 @@ export declare class EmployeesService {
         status?: EmploymentStatus;
     }): Promise<{
         id: string;
-        department: {
-            id: string;
-            name: string;
-        } | null;
-        designation: {
-            id: string;
-            name: string;
-        } | null;
         employeeCode: string;
-        loginEmail: string;
         fullName: string;
+        loginEmail: string;
         role: import(".prisma/client").$Enums.UserRole;
         joiningDate: Date;
         employmentType: import(".prisma/client").$Enums.EmploymentType;
@@ -86,27 +78,35 @@ export declare class EmployeesService {
         isWfhDefault: boolean;
         isLoginEnabled: boolean;
         individualEmailStatus: import(".prisma/client").$Enums.MailboxStatus;
+        department: {
+            id: string;
+            name: string;
+        } | null;
+        designation: {
+            id: string;
+            name: string;
+        } | null;
         currentRoleEmails: {
             id: string;
-            email: string;
             status: import(".prisma/client").$Enums.MailboxStatus;
+            email: string;
         }[];
     }[]>;
     findOne(id: string): Promise<{
         department: {
             id: string;
+            createdAt: Date;
             name: string;
+            updatedAt: Date;
             description: string | null;
             isActive: boolean;
-            createdAt: Date;
-            updatedAt: Date;
         } | null;
         designation: {
             id: string;
-            name: string;
-            isActive: boolean;
             createdAt: Date;
+            name: string;
             updatedAt: Date;
+            isActive: boolean;
         } | null;
         reportingManager: {
             id: string;
@@ -116,20 +116,18 @@ export declare class EmployeesService {
         currentRoleEmails: {
             id: string;
             createdAt: Date;
-            updatedAt: Date;
             departmentId: string | null;
+            updatedAt: Date;
+            status: import(".prisma/client").$Enums.MailboxStatus;
             email: string;
             purpose: string | null;
             currentEmployeeId: string | null;
-            status: import(".prisma/client").$Enums.MailboxStatus;
         }[];
         id: string;
         createdAt: Date;
-        updatedAt: Date;
-        address: string | null;
         employeeCode: string;
-        loginEmail: string;
         fullName: string;
+        loginEmail: string;
         role: import(".prisma/client").$Enums.UserRole;
         departmentId: string | null;
         designationId: string | null;
@@ -142,6 +140,7 @@ export declare class EmployeesService {
         mobileNumber: string | null;
         personalEmail: string | null;
         reportingManagerId: string | null;
+        address: string | null;
         profilePhotoS3Key: string | null;
         remarks: string | null;
         shiftStartTime: string;
@@ -154,30 +153,29 @@ export declare class EmployeesService {
         individualEmailStatus: import(".prisma/client").$Enums.MailboxStatus;
         fcmTokens: string[];
         lastActiveAt: Date | null;
+        updatedAt: Date;
     }>;
     update(id: string, dto: UpdateEmployeeDto, actorId: string): Promise<{
         department: {
             id: string;
+            createdAt: Date;
             name: string;
+            updatedAt: Date;
             description: string | null;
             isActive: boolean;
-            createdAt: Date;
-            updatedAt: Date;
         } | null;
         designation: {
             id: string;
-            name: string;
-            isActive: boolean;
             createdAt: Date;
+            name: string;
             updatedAt: Date;
+            isActive: boolean;
         } | null;
         id: string;
         createdAt: Date;
-        updatedAt: Date;
-        address: string | null;
         employeeCode: string;
-        loginEmail: string;
         fullName: string;
+        loginEmail: string;
         role: import(".prisma/client").$Enums.UserRole;
         departmentId: string | null;
         designationId: string | null;
@@ -190,6 +188,7 @@ export declare class EmployeesService {
         mobileNumber: string | null;
         personalEmail: string | null;
         reportingManagerId: string | null;
+        address: string | null;
         profilePhotoS3Key: string | null;
         remarks: string | null;
         shiftStartTime: string;
@@ -202,15 +201,14 @@ export declare class EmployeesService {
         individualEmailStatus: import(".prisma/client").$Enums.MailboxStatus;
         fcmTokens: string[];
         lastActiveAt: Date | null;
+        updatedAt: Date;
     }>;
     processExit(id: string, dto: ExitEmployeeDto, actorId: string): Promise<{
         id: string;
         createdAt: Date;
-        updatedAt: Date;
-        address: string | null;
         employeeCode: string;
-        loginEmail: string;
         fullName: string;
+        loginEmail: string;
         role: import(".prisma/client").$Enums.UserRole;
         departmentId: string | null;
         designationId: string | null;
@@ -223,6 +221,7 @@ export declare class EmployeesService {
         mobileNumber: string | null;
         personalEmail: string | null;
         reportingManagerId: string | null;
+        address: string | null;
         profilePhotoS3Key: string | null;
         remarks: string | null;
         shiftStartTime: string;
@@ -235,5 +234,6 @@ export declare class EmployeesService {
         individualEmailStatus: import(".prisma/client").$Enums.MailboxStatus;
         fcmTokens: string[];
         lastActiveAt: Date | null;
+        updatedAt: Date;
     }>;
 }

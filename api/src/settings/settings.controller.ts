@@ -5,6 +5,7 @@ import { SettingsService } from './settings.service';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
+import { CurrentUser, AuthUser } from '../common/decorators/current-user.decorator';
 
 @ApiTags('Settings & Master Data')
 @ApiBearerAuth()
@@ -20,8 +21,11 @@ export class SettingsController {
 
   @Post('departments')
   @Roles(UserRole.SUPER_ADMIN, UserRole.ADMIN_HR)
-  createDepartment(@Body() body: { name: string; description?: string }) {
-    return this.settingsService.createDepartment(body.name, body.description);
+  createDepartment(
+    @Body() body: { name: string; description?: string },
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.settingsService.createDepartment(body.name, body.description, user.id);
   }
 
   @Get('designations')
@@ -31,8 +35,8 @@ export class SettingsController {
 
   @Post('designations')
   @Roles(UserRole.SUPER_ADMIN, UserRole.ADMIN_HR)
-  createDesignation(@Body('name') name: string) {
-    return this.settingsService.createDesignation(name);
+  createDesignation(@Body('name') name: string, @CurrentUser() user: AuthUser) {
+    return this.settingsService.createDesignation(name, user.id);
   }
 
   @Get('announcements')
@@ -42,7 +46,10 @@ export class SettingsController {
 
   @Post('announcements')
   @Roles(UserRole.SUPER_ADMIN, UserRole.ADMIN_HR, UserRole.MANAGEMENT)
-  createAnnouncement(@Body() body: { title: string; content: string }) {
-    return this.settingsService.createAnnouncement(body.title, body.content);
+  createAnnouncement(
+    @Body() body: { title: string; content: string },
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.settingsService.createAnnouncement(body.title, body.content, user.id);
   }
 }

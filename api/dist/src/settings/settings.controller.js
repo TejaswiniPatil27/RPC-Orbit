@@ -20,6 +20,7 @@ const settings_service_1 = require("./settings.service");
 const jwt_auth_guard_1 = require("../common/guards/jwt-auth.guard");
 const roles_guard_1 = require("../common/guards/roles.guard");
 const roles_decorator_1 = require("../common/decorators/roles.decorator");
+const current_user_decorator_1 = require("../common/decorators/current-user.decorator");
 let SettingsController = class SettingsController {
     settingsService;
     constructor(settingsService) {
@@ -28,20 +29,20 @@ let SettingsController = class SettingsController {
     getDepartments() {
         return this.settingsService.getDepartments();
     }
-    createDepartment(body) {
-        return this.settingsService.createDepartment(body.name, body.description);
+    createDepartment(body, user) {
+        return this.settingsService.createDepartment(body.name, body.description, user.id);
     }
     getDesignations() {
         return this.settingsService.getDesignations();
     }
-    createDesignation(name) {
-        return this.settingsService.createDesignation(name);
+    createDesignation(name, user) {
+        return this.settingsService.createDesignation(name, user.id);
     }
     getAnnouncements() {
         return this.settingsService.getAnnouncements();
     }
-    createAnnouncement(body) {
-        return this.settingsService.createAnnouncement(body.title, body.content);
+    createAnnouncement(body, user) {
+        return this.settingsService.createAnnouncement(body.title, body.content, user.id);
     }
 };
 exports.SettingsController = SettingsController;
@@ -55,8 +56,9 @@ __decorate([
     (0, common_1.Post)('departments'),
     (0, roles_decorator_1.Roles)(client_1.UserRole.SUPER_ADMIN, client_1.UserRole.ADMIN_HR),
     __param(0, (0, common_1.Body)()),
+    __param(1, (0, current_user_decorator_1.CurrentUser)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Object]),
+    __metadata("design:paramtypes", [Object, Object]),
     __metadata("design:returntype", void 0)
 ], SettingsController.prototype, "createDepartment", null);
 __decorate([
@@ -69,8 +71,9 @@ __decorate([
     (0, common_1.Post)('designations'),
     (0, roles_decorator_1.Roles)(client_1.UserRole.SUPER_ADMIN, client_1.UserRole.ADMIN_HR),
     __param(0, (0, common_1.Body)('name')),
+    __param(1, (0, current_user_decorator_1.CurrentUser)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [String]),
+    __metadata("design:paramtypes", [String, Object]),
     __metadata("design:returntype", void 0)
 ], SettingsController.prototype, "createDesignation", null);
 __decorate([
@@ -83,8 +86,9 @@ __decorate([
     (0, common_1.Post)('announcements'),
     (0, roles_decorator_1.Roles)(client_1.UserRole.SUPER_ADMIN, client_1.UserRole.ADMIN_HR, client_1.UserRole.MANAGEMENT),
     __param(0, (0, common_1.Body)()),
+    __param(1, (0, current_user_decorator_1.CurrentUser)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Object]),
+    __metadata("design:paramtypes", [Object, Object]),
     __metadata("design:returntype", void 0)
 ], SettingsController.prototype, "createAnnouncement", null);
 exports.SettingsController = SettingsController = __decorate([
