@@ -31,11 +31,11 @@ let TasksController = class TasksController {
     create(dto, user) {
         return this.tasksService.create(dto, user.id);
     }
-    findAll(assigneeId, departmentId, status) {
-        return this.tasksService.findAll({ assigneeId, departmentId, status });
+    findAll(filters) {
+        return this.tasksService.findAll(filters);
     }
-    findMine(user) {
-        return this.tasksService.findAll({ assigneeId: user.id });
+    findMine(user, filters) {
+        return this.tasksService.findAll({ ...filters, assigneeId: user.id });
     }
     getSummary(user, scope, date, tzOffsetMinutes) {
         const parsedOffset = tzOffsetMinutes !== undefined ? Number(tzOffsetMinutes) : undefined;
@@ -82,18 +82,17 @@ __decorate([
 ], TasksController.prototype, "create", null);
 __decorate([
     (0, common_1.Get)(),
-    __param(0, (0, common_1.Query)('assigneeId')),
-    __param(1, (0, common_1.Query)('departmentId')),
-    __param(2, (0, common_1.Query)('status')),
+    __param(0, (0, common_1.Query)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [String, String, String]),
+    __metadata("design:paramtypes", [task_dto_1.FilterTasksDto]),
     __metadata("design:returntype", void 0)
 ], TasksController.prototype, "findAll", null);
 __decorate([
     (0, common_1.Get)('my'),
     __param(0, (0, current_user_decorator_1.CurrentUser)()),
+    __param(1, (0, common_1.Query)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Object]),
+    __metadata("design:paramtypes", [Object, task_dto_1.FilterTasksDto]),
     __metadata("design:returntype", void 0)
 ], TasksController.prototype, "findMine", null);
 __decorate([

@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   RefreshControl,
@@ -11,6 +11,12 @@ import {
 import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { api } from '../api/client';
+import {
+  DEFAULT_TASK_FILTERS,
+  EmployeeOption,
+  TaskFilterModal,
+  TaskFilters,
+} from '../components/TaskFilterModal';
 import { useAuth } from '../context/AuthContext';
 
 export type TaskPriority = 'HIGH' | 'MEDIUM' | 'LOW';
@@ -107,13 +113,38 @@ export const TasksScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
   const insets = useSafeAreaInsets();
   const [activeTab, setActiveTab] = useState<'my' | 'all'>('my');
   const [tasks, setTasks] = useState<TaskItem[]>([]);
+  const [filters, setFilters] = useState<TaskFilters>(DEFAULT_TASK_FILTERS);
+  const [employees, setEmployees] = useState<EmployeeOption[]>([]);
+  const [showFilterModal, setShowFilterModal] = useState(false);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+
+  useEffect(() => {
+    api
+      .get<EmployeeOption[]>('/tasks/assignees')
+      .then((res) => setEmployees(res.data))
+      .catch(console.error);
+  }, []);
 
   const loadTasks = useCallback(async () => {
     try {
       const endpoint = activeTab === 'my' ? '/tasks/my' : '/tasks';
-      const { data } = await api.get<TaskItem[]>(endpoint);
+      const params: Record<string, string | number> = {
+        tzOffsetMinutes: new Date().getTimezoneOffset(),
+      };
+      if (filters.priority !== 'ALL') params.priority = filters.priority;
+      if (filters.status !== 'ALL') params.status = filters.status;
+      if (filters.createdById) params.createdById = filters.createdById;
+      if (activeTab === 'all' && filters.assigneeId) params.assigneeId = filters.assigneeId;
+
+      if (filters.dueDatePreset !== 'ALL' && filters.dueDatePreset !== 'CUSTOM') {
+        params.dueDatePreset = filters.dueDatePreset;
+      } else if (filters.dueDatePreset === 'CUSTOM') {
+        if (filters.dueDateFrom) params.dueDateFrom = filters.dueDateFrom;
+        if (filters.dueDateTo) params.dueDateTo = filters.dueDateTo;
+      }
+
+      const { data } = await api.get<TaskItem[]>(endpoint, { params });
       setTasks(data);
     } catch (err) {
       console.error(err);
@@ -121,7 +152,7 @@ export const TasksScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [activeTab]);
+  }, [activeTab, filters]);
 
   useFocusEffect(
     useCallback(() => {
@@ -135,6 +166,60 @@ export const TasksScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
     loadTasks();
   };
 
+  const activeFilterCount =
+    (filters.priority !== 'ALL' ? 1 : 0) +
+    (filters.status !== 'ALL' ? 1 : 0) +
+    (filters.dueDatePreset !== 'ALL' ? 1 : 0) +
+    (filters.createdById ? 1 : 0) +
+    (activeTab === 'all' && filters.assigneeId ? 1 : 0);
+
+  const getEmployeeName = (id: string) => {
+    if (id === 'UNASSIGNED') return 'Unassigned';
+    return employees.find((e) => e.id === id)?.fullName || 'Employee';
+  };
+
+  const activeChips: { key: string; label: string; onRemove: () => void }[] = [];
+  if (filters.priority !== 'ALL') {
+    activeChips.push({
+      key: 'priority',
+      label: `Priority: ${PRIORITY_LABELS[filters.priority]}`,
+      onRemove: () => setFilters((prev) => ({ ...prev, priority: 'ALL' })),
+    });
+  }
+  if (filters.status !== 'ALL') {
+    activeChips.push({
+      key: 'status',
+      label: `Status: ${STATUS_LABELS[filters.status]}`,
+      onRemove: () => setFilters((prev) => ({ ...prev, status: 'ALL' })),
+    });
+  }
+  if (filters.dueDatePreset !== 'ALL') {
+    const dueLabel =
+      filters.dueDatePreset === 'CUSTOM'
+        ? `Due: ${filters.dueDateFrom || '...'} to ${filters.dueDateTo || '...'}`
+        : `Due: ${filters.dueDatePreset.replace(/_/g, ' ')}`;
+    activeChips.push({
+      key: 'dueDate',
+      label: dueLabel,
+      onRemove: () =>
+        setFilters((prev) => ({ ...prev, dueDatePreset: 'ALL', dueDateFrom: '', dueDateTo: '' })),
+    });
+  }
+  if (filters.createdById) {
+    activeChips.push({
+      key: 'createdBy',
+      label: `By: ${getEmployeeName(filters.createdById)}`,
+      onRemove: () => setFilters((prev) => ({ ...prev, createdById: '' })),
+    });
+  }
+  if (activeTab === 'all' && filters.assigneeId) {
+    activeChips.push({
+      key: 'assignee',
+      label: `To: ${getEmployeeName(filters.assigneeId)}`,
+      onRemove: () => setFilters((prev) => ({ ...prev, assigneeId: '' })),
+    });
+  }
+
   return (
     <View style={styles.container}>
       {/* Header */}
@@ -142,12 +227,15 @@ export const TasksScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
         <Text style={styles.headerTitle}>Tasks</Text>
       </View>
 
-      {/* Top Tabs */}
+      {/* Top Tabs + Filter Button */}
       <View style={styles.topBar}>
         <View style={styles.tabGroup}>
           <TouchableOpacity
             style={[styles.tabBtn, activeTab === 'my' && styles.tabBtnActive]}
-            onPress={() => setActiveTab('my')}
+            onPress={() => {
+              setActiveTab('my');
+              setFilters((prev) => ({ ...prev, assigneeId: '' }));
+            }}
           >
             <Text style={[styles.tabText, activeTab === 'my' && styles.tabTextActive]}>My Task</Text>
           </TouchableOpacity>
@@ -158,7 +246,34 @@ export const TasksScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
             <Text style={[styles.tabText, activeTab === 'all' && styles.tabTextActive]}>All Task</Text>
           </TouchableOpacity>
         </View>
+
+        <TouchableOpacity
+          style={[styles.filterBtn, activeFilterCount > 0 && styles.filterBtnActive]}
+          onPress={() => setShowFilterModal(true)}
+        >
+          <Text style={[styles.filterBtnText, activeFilterCount > 0 && styles.filterBtnTextActive]}>
+            Filter{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}
+          </Text>
+        </TouchableOpacity>
       </View>
+
+      {activeChips.length > 0 && (
+        <View style={styles.chipsBar}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipsRow}>
+            {activeChips.map((chip) => (
+              <TouchableOpacity key={chip.key} style={styles.activeChip} onPress={chip.onRemove}>
+                <Text style={styles.activeChipText}>{chip.label} ×</Text>
+              </TouchableOpacity>
+            ))}
+            <TouchableOpacity
+              style={styles.clearAllChip}
+              onPress={() => setFilters(DEFAULT_TASK_FILTERS)}
+            >
+              <Text style={styles.clearAllChipText}>Clear All</Text>
+            </TouchableOpacity>
+          </ScrollView>
+        </View>
+      )}
 
       {loading && !refreshing ? (
         <View style={styles.center}>
@@ -172,7 +287,11 @@ export const TasksScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
           {tasks.length === 0 ? (
             <View style={styles.emptyCard}>
               <Text style={styles.emptyText}>
-                {activeTab === 'my' ? 'No tasks assigned to you.' : 'No tasks found.'}
+                {activeFilterCount > 0
+                  ? 'No tasks match the selected filters.'
+                  : activeTab === 'my'
+                  ? 'No tasks assigned to you.'
+                  : 'No tasks found.'}
               </Text>
             </View>
           ) : (
@@ -270,6 +389,15 @@ export const TasksScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
       >
         <Text style={styles.fabText}>+</Text>
       </TouchableOpacity>
+
+      <TaskFilterModal
+        visible={showFilterModal}
+        activeTab={activeTab}
+        filters={filters}
+        employees={employees}
+        onApply={setFilters}
+        onClose={() => setShowFilterModal(false)}
+      />
     </View>
   );
 };
@@ -302,6 +430,41 @@ const styles = StyleSheet.create({
   tabBtnActive: { backgroundColor: '#FFFFFF' },
   tabText: { fontSize: 13, fontWeight: '600', color: '#64748B' },
   tabTextActive: { color: '#0B3B75' },
+  filterBtn: {
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+    backgroundColor: '#FFFFFF',
+  },
+  filterBtnActive: {
+    backgroundColor: '#EFF6FF',
+    borderColor: '#0B3B75',
+  },
+  filterBtnText: { fontSize: 13, fontWeight: '600', color: '#334155' },
+  filterBtnTextActive: { color: '#0B3B75' },
+  chipsBar: {
+    backgroundColor: '#FFFFFF',
+    borderBottomWidth: 1,
+    borderBottomColor: '#E2E8F0',
+    paddingVertical: 8,
+  },
+  chipsRow: { paddingHorizontal: 16, gap: 8, alignItems: 'center' },
+  activeChip: {
+    backgroundColor: '#EFF6FF',
+    borderWidth: 1,
+    borderColor: '#BFDBFE',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 14,
+  },
+  activeChipText: { fontSize: 12, fontWeight: '600', color: '#1E40AF' },
+  clearAllChip: {
+    paddingHorizontal: 8,
+    paddingVertical: 5,
+  },
+  clearAllChipText: { fontSize: 12, fontWeight: '600', color: '#64748B' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   listContent: { padding: 16, paddingBottom: 92, gap: 12 },
   emptyCard: {

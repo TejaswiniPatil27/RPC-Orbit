@@ -1,9 +1,9 @@
 import { ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
-import { EmploymentStatus, TaskPriority, TaskStatus } from '@prisma/client';
+import { EmploymentStatus, Prisma, TaskPriority, TaskStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
-import { CreateTaskDto, UpdateTaskDto, UpdateTaskProgressDto } from './dto/task.dto';
+import { CreateTaskDto, FilterTasksDto, UpdateTaskDto, UpdateTaskProgressDto } from './dto/task.dto';
 
 const TASK_INCLUDE = {
   assignee: { select: { id: true, employeeCode: true, fullName: true } },
@@ -78,16 +78,112 @@ export class TasksService {
     return task;
   }
 
-  async findAll(filters: { assigneeId?: string; departmentId?: string; status?: TaskStatus }) {
-    return this.prisma.task.findMany({
-      where: {
-        assigneeId: filters.assigneeId || undefined,
-        departmentId: filters.departmentId || undefined,
-        status: filters.status || undefined,
-      },
+  private getTaskLocalDateString(dueDate: Date, tzOffsetMinutes: number): string {
+    const iso = dueDate.toISOString();
+    // Date-only values from web <input type="date"> are stored as T00:00:00.000Z
+    if (iso.endsWith('T00:00:00.000Z')) {
+      return iso.slice(0, 10);
+    }
+    return this.formatDateInOffset(dueDate, tzOffsetMinutes);
+  }
+
+  private addDaysToDateString(dateStr: string, days: number): string {
+    const [y, m, d] = dateStr.split('-').map(Number);
+    const utc = new Date(Date.UTC(y, m - 1, d + days));
+    return utc.toISOString().slice(0, 10);
+  }
+
+  private toFilterDateString(value: string, tzOffsetMinutes: number): string {
+    if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+      return value;
+    }
+    return this.formatDateInOffset(new Date(value), tzOffsetMinutes);
+  }
+
+  async findAll(filters: FilterTasksDto) {
+    const tzOffset = filters.tzOffsetMinutes ?? new Date().getTimezoneOffset();
+    const where: Prisma.TaskWhereInput = {
+      departmentId: filters.departmentId || undefined,
+      priority: filters.priority || undefined,
+      createdById: filters.createdById || undefined,
+    };
+
+    if (filters.assigneeId === 'UNASSIGNED') {
+      where.assigneeId = null;
+    } else if (filters.assigneeId) {
+      where.assigneeId = filters.assigneeId;
+    }
+
+    if (filters.status) {
+      where.status = filters.status;
+    }
+
+    let rangeFrom: string | undefined;
+    let rangeTo: string | undefined;
+    let overdueBefore: string | undefined;
+
+    if (filters.dueDatePreset === 'NO_DUE_DATE') {
+      where.dueDate = null;
+    } else if (filters.dueDatePreset === 'TODAY') {
+      const today = this.formatDateInOffset(new Date(), tzOffset);
+      rangeFrom = today;
+      rangeTo = today;
+    } else if (filters.dueDatePreset === 'UPCOMING') {
+      const today = this.formatDateInOffset(new Date(), tzOffset);
+      rangeFrom = today;
+      rangeTo = this.addDaysToDateString(today, 7);
+    } else if (filters.dueDatePreset === 'OVERDUE') {
+      overdueBefore = this.formatDateInOffset(new Date(), tzOffset);
+      if (!filters.status) {
+        where.status = { notIn: [TaskStatus.COMPLETED, TaskStatus.CANCELLED] };
+      }
+    } else if (filters.dueDateFrom || filters.dueDateTo) {
+      if (filters.dueDateFrom) {
+        rangeFrom = this.toFilterDateString(filters.dueDateFrom, tzOffset);
+      }
+      if (filters.dueDateTo) {
+        rangeTo = this.toFilterDateString(filters.dueDateTo, tzOffset);
+      }
+    }
+
+    if (overdueBefore) {
+      where.dueDate = {
+        lt: new Date(new Date(`${overdueBefore}T00:00:00.000Z`).getTime() + 18 * 3600_000),
+      };
+    } else if (rangeFrom || rangeTo) {
+      where.dueDate = {
+        gte: rangeFrom
+          ? new Date(new Date(`${rangeFrom}T00:00:00.000Z`).getTime() - 18 * 3600_000)
+          : undefined,
+        lte: rangeTo
+          ? new Date(new Date(`${rangeTo}T23:59:59.999Z`).getTime() + 18 * 3600_000)
+          : undefined,
+      };
+    }
+
+    const tasks = await this.prisma.task.findMany({
+      where,
       include: TASK_INCLUDE,
       orderBy: { createdAt: 'desc' },
     });
+
+    if (overdueBefore) {
+      return tasks.filter(
+        (t) => t.dueDate && this.getTaskLocalDateString(t.dueDate, tzOffset) < overdueBefore!,
+      );
+    }
+
+    if (rangeFrom || rangeTo) {
+      return tasks.filter((t) => {
+        if (!t.dueDate) return false;
+        const localDate = this.getTaskLocalDateString(t.dueDate, tzOffset);
+        if (rangeFrom && localDate < rangeFrom) return false;
+        if (rangeTo && localDate > rangeTo) return false;
+        return true;
+      });
+    }
+
+    return tasks;
   }
 
   private formatDateInOffset(date: Date, tzOffsetMinutes: number): string {

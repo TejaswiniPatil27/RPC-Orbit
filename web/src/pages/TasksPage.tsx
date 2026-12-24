@@ -121,6 +121,8 @@ interface TaskSummaryResponse {
   todayTasks: TaskItem[];
 }
 
+type DueDatePresetFilter = 'ALL' | 'TODAY' | 'OVERDUE' | 'UPCOMING' | 'NO_DUE_DATE' | 'CUSTOM';
+
 const getLocalDateString = () => {
   const now = new Date();
   const y = now.getFullYear();
@@ -134,8 +136,13 @@ export const TasksPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'my' | 'all'>('my');
   const [tasks, setTasks] = useState<TaskItem[]>([]);
   const [summary, setSummary] = useState<TaskSummaryResponse | null>(null);
+  const [priorityFilter, setPriorityFilter] = useState<TaskPriority | 'ALL'>('ALL');
   const [statusFilter, setStatusFilter] = useState<TaskStatus | 'ALL'>('ALL');
-  const [dueTodayOnly, setDueTodayOnly] = useState(false);
+  const [dueDatePreset, setDueDatePreset] = useState<DueDatePresetFilter>('ALL');
+  const [dueDateFrom, setDueDateFrom] = useState('');
+  const [dueDateTo, setDueDateTo] = useState('');
+  const [createdByFilter, setCreatedByFilter] = useState('');
+  const [assigneeFilter, setAssigneeFilter] = useState('');
   const [employees, setEmployees] = useState<EmployeeSummary[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -167,13 +174,28 @@ export const TasksPage: React.FC = () => {
     setLoading(true);
     try {
       const endpoint = activeTab === 'my' ? '/tasks/my' : '/tasks';
+      const tzOffsetMinutes = new Date().getTimezoneOffset();
+      const taskParams: Record<string, string | number> = { tzOffsetMinutes };
+
+      if (priorityFilter !== 'ALL') taskParams.priority = priorityFilter;
+      if (statusFilter !== 'ALL') taskParams.status = statusFilter;
+      if (createdByFilter) taskParams.createdById = createdByFilter;
+      if (activeTab === 'all' && assigneeFilter) taskParams.assigneeId = assigneeFilter;
+
+      if (dueDatePreset !== 'ALL' && dueDatePreset !== 'CUSTOM') {
+        taskParams.dueDatePreset = dueDatePreset;
+      } else if (dueDatePreset === 'CUSTOM') {
+        if (dueDateFrom) taskParams.dueDateFrom = dueDateFrom;
+        if (dueDateTo) taskParams.dueDateTo = dueDateTo;
+      }
+
       const [tasksRes, summaryRes] = await Promise.all([
-        api.get<TaskItem[]>(endpoint),
+        api.get<TaskItem[]>(endpoint, { params: taskParams }),
         api.get<TaskSummaryResponse>('/tasks/summary', {
           params: {
             scope: activeTab,
             date: getLocalDateString(),
-            tzOffsetMinutes: new Date().getTimezoneOffset(),
+            tzOffsetMinutes,
           },
         }),
       ]);
@@ -182,7 +204,16 @@ export const TasksPage: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, [activeTab]);
+  }, [
+    activeTab,
+    priorityFilter,
+    statusFilter,
+    dueDatePreset,
+    dueDateFrom,
+    dueDateTo,
+    createdByFilter,
+    assigneeFilter,
+  ]);
 
   useEffect(() => {
     loadTasks().catch(console.error);
@@ -382,11 +413,14 @@ export const TasksPage: React.FC = () => {
         </div>
       </div>
 
-      {/* My Task / All Task Tabs + Today's Task Filter */}
+      {/* My Task / All Task Tabs + Today's Task Quick Toggle */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="inline-flex rounded-lg bg-slate-100 p-1 border border-slate-200">
           <button
-            onClick={() => setActiveTab('my')}
+            onClick={() => {
+              setActiveTab('my');
+              setAssigneeFilter('');
+            }}
             className={`px-4 py-1.5 rounded-md text-sm font-medium transition ${
               activeTab === 'my' ? 'bg-white text-rpc-navy shadow-sm' : 'text-slate-600 hover:text-slate-900'
             }`}
@@ -406,9 +440,9 @@ export const TasksPage: React.FC = () => {
         <div className="flex items-center gap-2">
           <button
             type="button"
-            onClick={() => setDueTodayOnly((prev) => !prev)}
+            onClick={() => setDueDatePreset((prev) => (prev === 'TODAY' ? 'ALL' : 'TODAY'))}
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition ${
-              dueTodayOnly
+              dueDatePreset === 'TODAY'
                 ? 'bg-blue-50 text-blue-700 border-blue-300'
                 : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
             }`}
@@ -416,12 +450,21 @@ export const TasksPage: React.FC = () => {
             <Calendar className="w-3.5 h-3.5" />
             Today&apos;s Task ({summary?.todayTasks.length ?? 0})
           </button>
-          {(statusFilter !== 'ALL' || dueTodayOnly) && (
+          {(priorityFilter !== 'ALL' ||
+            statusFilter !== 'ALL' ||
+            dueDatePreset !== 'ALL' ||
+            createdByFilter !== '' ||
+            (activeTab === 'all' && assigneeFilter !== '')) && (
             <button
               type="button"
               onClick={() => {
+                setPriorityFilter('ALL');
                 setStatusFilter('ALL');
-                setDueTodayOnly(false);
+                setDueDatePreset('ALL');
+                setDueDateFrom('');
+                setDueDateTo('');
+                setCreatedByFilter('');
+                setAssigneeFilter('');
               }}
               className="px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-500 hover:text-slate-800 hover:bg-slate-100"
             >
@@ -431,14 +474,145 @@ export const TasksPage: React.FC = () => {
         </div>
       </div>
 
+      {/* Filter Bar */}
+      <div className="bg-white rounded-xl border border-slate-200 p-3.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+          <div>
+            <label className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500 mb-1">
+              Priority
+            </label>
+            <select
+              value={priorityFilter}
+              onChange={(e) => setPriorityFilter(e.target.value as TaskPriority | 'ALL')}
+              className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-sm text-slate-700 focus:border-rpc-navy focus:outline-none"
+            >
+              <option value="ALL">All Priorities</option>
+              <option value="HIGH">High</option>
+              <option value="MEDIUM">Medium</option>
+              <option value="LOW">Low</option>
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500 mb-1">
+              Task Status
+            </label>
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value as TaskStatus | 'ALL')}
+              className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-sm text-slate-700 focus:border-rpc-navy focus:outline-none"
+            >
+              <option value="ALL">All Statuses</option>
+              {STATUS_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500 mb-1">
+              Due Date
+            </label>
+            <select
+              value={dueDatePreset}
+              onChange={(e) => {
+                const val = e.target.value as DueDatePresetFilter;
+                setDueDatePreset(val);
+                if (val !== 'CUSTOM') {
+                  setDueDateFrom('');
+                  setDueDateTo('');
+                }
+              }}
+              className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-sm text-slate-700 focus:border-rpc-navy focus:outline-none"
+            >
+              <option value="ALL">All Due Dates</option>
+              <option value="TODAY">Today</option>
+              <option value="OVERDUE">Overdue</option>
+              <option value="UPCOMING">Upcoming (7 Days)</option>
+              <option value="NO_DUE_DATE">No Due Date</option>
+              <option value="CUSTOM">Custom Range</option>
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500 mb-1">
+              Assigned By
+            </label>
+            <select
+              value={createdByFilter}
+              onChange={(e) => setCreatedByFilter(e.target.value)}
+              className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-sm text-slate-700 focus:border-rpc-navy focus:outline-none"
+            >
+              <option value="">All Creators</option>
+              {employees.map((emp) => (
+                <option key={emp.id} value={emp.id}>
+                  {emp.fullName} ({emp.employeeCode})
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500 mb-1">
+              Assigned To
+            </label>
+            <select
+              value={activeTab === 'my' ? user?.id || '' : assigneeFilter}
+              disabled={activeTab === 'my'}
+              onChange={(e) => setAssigneeFilter(e.target.value)}
+              className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-sm text-slate-700 focus:border-rpc-navy focus:outline-none disabled:bg-slate-50 disabled:text-slate-400"
+            >
+              {activeTab === 'my' ? (
+                <option value={user?.id || ''}>{user?.fullName || 'Me'} (My Task)</option>
+              ) : (
+                <>
+                  <option value="">All Assignees</option>
+                  <option value="UNASSIGNED">Unassigned</option>
+                  {employees.map((emp) => (
+                    <option key={emp.id} value={emp.id}>
+                      {emp.fullName} ({emp.employeeCode})
+                    </option>
+                  ))}
+                </>
+              )}
+            </select>
+          </div>
+        </div>
+
+        {dueDatePreset === 'CUSTOM' && (
+          <div className="mt-3 pt-3 border-t border-slate-100 flex flex-wrap items-center gap-3">
+            <div className="flex items-center gap-2">
+              <label className="text-xs font-medium text-slate-600">From</label>
+              <input
+                type="date"
+                value={dueDateFrom}
+                onChange={(e) => setDueDateFrom(e.target.value)}
+                className="rounded-lg border border-slate-200 px-2.5 py-1 text-sm text-slate-700 focus:border-rpc-navy focus:outline-none"
+              />
+            </div>
+            <div className="flex items-center gap-2">
+              <label className="text-xs font-medium text-slate-600">To</label>
+              <input
+                type="date"
+                value={dueDateTo}
+                onChange={(e) => setDueDateTo(e.target.value)}
+                className="rounded-lg border border-slate-200 px-2.5 py-1 text-sm text-slate-700 focus:border-rpc-navy focus:outline-none"
+              />
+            </div>
+          </div>
+        )}
+      </div>
+
       {/* Task Cards Grid */}
       {(() => {
-        const todayIds = new Set((summary?.todayTasks ?? []).map((t) => t.id));
-        const filteredTasks = tasks.filter((t) => {
-          if (statusFilter !== 'ALL' && t.status !== statusFilter) return false;
-          if (dueTodayOnly && !todayIds.has(t.id)) return false;
-          return true;
-        });
+        const hasActiveFilter =
+          priorityFilter !== 'ALL' ||
+          statusFilter !== 'ALL' ||
+          dueDatePreset !== 'ALL' ||
+          createdByFilter !== '' ||
+          (activeTab === 'all' && assigneeFilter !== '');
 
         if (loading) {
           return (
@@ -447,11 +621,11 @@ export const TasksPage: React.FC = () => {
             </div>
           );
         }
-        if (filteredTasks.length === 0) {
+        if (tasks.length === 0) {
           return (
             <div className="bg-white rounded-xl border border-slate-200 p-8 text-center text-sm text-slate-500">
-              {statusFilter !== 'ALL' || dueTodayOnly
-                ? 'No tasks match the selected filter.'
+              {hasActiveFilter
+                ? 'No tasks match the selected filters.'
                 : activeTab === 'my'
                 ? 'No tasks assigned to you yet.'
                 : 'No tasks created yet.'}
@@ -461,7 +635,7 @@ export const TasksPage: React.FC = () => {
 
         return (
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-            {filteredTasks.map((task) => {
+            {tasks.map((task) => {
             const statusMeta = getStatusMeta(task.status);
             const priorityMeta = PRIORITY_META[task.priority] || PRIORITY_META.MEDIUM;
             const isCreator = user?.id === task.createdById;

@@ -345,7 +345,7 @@ const styles = StyleSheet.create({
   greetingName: { fontSize: 18, fontWeight: '700', color: '#0F172A' },
   greetingDate: { fontSize: 11, color: '#64748B', marginTop: 2 },
   heroCard: {
-    backgroundColor: '#1D4ED8',
+    backgroundColor: '#0B3B75',
     borderRadius: 18,
     padding: 18,
     marginBottom: 14,

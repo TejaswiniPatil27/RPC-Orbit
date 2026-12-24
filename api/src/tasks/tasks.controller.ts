@@ -2,7 +2,7 @@ import { Body, Controller, Get, Param, Patch, Post, Query, UseGuards } from '@ne
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { TaskStatus } from '@prisma/client';
 import { TasksService } from './tasks.service';
-import { CreateTaskDto, UpdateTaskDto, UpdateTaskProgressDto } from './dto/task.dto';
+import { CreateTaskDto, FilterTasksDto, UpdateTaskDto, UpdateTaskProgressDto } from './dto/task.dto';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { CurrentUser, AuthUser } from '../common/decorators/current-user.decorator';
 
@@ -24,17 +24,13 @@ export class TasksController {
   }
 
   @Get()
-  findAll(
-    @Query('assigneeId') assigneeId?: string,
-    @Query('departmentId') departmentId?: string,
-    @Query('status') status?: TaskStatus,
-  ) {
-    return this.tasksService.findAll({ assigneeId, departmentId, status });
+  findAll(@Query() filters: FilterTasksDto) {
+    return this.tasksService.findAll(filters);
   }
 
   @Get('my')
-  findMine(@CurrentUser() user: AuthUser) {
-    return this.tasksService.findAll({ assigneeId: user.id });
+  findMine(@CurrentUser() user: AuthUser, @Query() filters: FilterTasksDto) {
+    return this.tasksService.findAll({ ...filters, assigneeId: user.id });
   }
 
   @Get('summary')

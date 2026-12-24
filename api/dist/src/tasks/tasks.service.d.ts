@@ -1,7 +1,6 @@
-import { TaskStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
-import { CreateTaskDto, UpdateTaskDto, UpdateTaskProgressDto } from './dto/task.dto';
+import { CreateTaskDto, FilterTasksDto, UpdateTaskDto, UpdateTaskProgressDto } from './dto/task.dto';
 export declare class TasksService {
     private readonly prisma;
     private readonly notifications;
@@ -45,19 +44,18 @@ export declare class TasksService {
         status: import(".prisma/client").$Enums.TaskStatus;
         title: string;
         priority: import(".prisma/client").$Enums.TaskPriority;
-        dueDate: Date | null;
         assigneeId: string | null;
+        createdById: string;
+        dueDate: Date | null;
         instructions: string | null;
         taskNumber: string;
         completionDate: Date | null;
-        createdById: string;
         attachmentKeys: string[];
     }>;
-    findAll(filters: {
-        assigneeId?: string;
-        departmentId?: string;
-        status?: TaskStatus;
-    }): Promise<({
+    private getTaskLocalDateString;
+    private addDaysToDateString;
+    private toFilterDateString;
+    findAll(filters: FilterTasksDto): Promise<({
         department: {
             id: string;
             name: string;
@@ -81,12 +79,12 @@ export declare class TasksService {
         status: import(".prisma/client").$Enums.TaskStatus;
         title: string;
         priority: import(".prisma/client").$Enums.TaskPriority;
-        dueDate: Date | null;
         assigneeId: string | null;
+        createdById: string;
+        dueDate: Date | null;
         instructions: string | null;
         taskNumber: string;
         completionDate: Date | null;
-        createdById: string;
         attachmentKeys: string[];
     })[]>;
     private formatDateInOffset;
@@ -133,12 +131,12 @@ export declare class TasksService {
             status: import(".prisma/client").$Enums.TaskStatus;
             title: string;
             priority: import(".prisma/client").$Enums.TaskPriority;
-            dueDate: Date | null;
             assigneeId: string | null;
+            createdById: string;
+            dueDate: Date | null;
             instructions: string | null;
             taskNumber: string;
             completionDate: Date | null;
-            createdById: string;
             attachmentKeys: string[];
         })[];
     }>;
@@ -192,12 +190,12 @@ export declare class TasksService {
         status: import(".prisma/client").$Enums.TaskStatus;
         title: string;
         priority: import(".prisma/client").$Enums.TaskPriority;
-        dueDate: Date | null;
         assigneeId: string | null;
+        createdById: string;
+        dueDate: Date | null;
         instructions: string | null;
         taskNumber: string;
         completionDate: Date | null;
-        createdById: string;
         attachmentKeys: string[];
     }>;
     update(id: string, dto: UpdateTaskDto, userId: string): Promise<{
@@ -224,12 +222,12 @@ export declare class TasksService {
         status: import(".prisma/client").$Enums.TaskStatus;
         title: string;
         priority: import(".prisma/client").$Enums.TaskPriority;
-        dueDate: Date | null;
         assigneeId: string | null;
+        createdById: string;
+        dueDate: Date | null;
         instructions: string | null;
         taskNumber: string;
         completionDate: Date | null;
-        createdById: string;
         attachmentKeys: string[];
     }>;
     updateProgress(id: string, dto: UpdateTaskProgressDto, userId: string): Promise<{
@@ -282,12 +280,12 @@ export declare class TasksService {
         status: import(".prisma/client").$Enums.TaskStatus;
         title: string;
         priority: import(".prisma/client").$Enums.TaskPriority;
-        dueDate: Date | null;
         assigneeId: string | null;
+        createdById: string;
+        dueDate: Date | null;
         instructions: string | null;
         taskNumber: string;
         completionDate: Date | null;
-        createdById: string;
         attachmentKeys: string[];
     }>;
     getHistory(id: string): Promise<({

@@ -1,6 +1,58 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { TaskPriority, TaskStatus } from '@prisma/client';
-import { IsDateString, IsEnum, IsNotEmpty, IsOptional, IsString, IsUUID } from 'class-validator';
+import { Type } from 'class-transformer';
+import { IsDateString, IsEnum, IsIn, IsInt, IsNotEmpty, IsOptional, IsString, IsUUID } from 'class-validator';
+
+export const DUE_DATE_PRESETS = ['TODAY', 'OVERDUE', 'UPCOMING', 'NO_DUE_DATE'] as const;
+export type DueDatePreset = (typeof DUE_DATE_PRESETS)[number];
+
+export class FilterTasksDto {
+  @ApiPropertyOptional({ enum: TaskPriority })
+  @IsOptional()
+  @IsEnum(TaskPriority)
+  priority?: TaskPriority;
+
+  @ApiPropertyOptional({ enum: TaskStatus })
+  @IsOptional()
+  @IsEnum(TaskStatus)
+  status?: TaskStatus;
+
+  @ApiPropertyOptional({ description: 'Assignee employee UUID or UNASSIGNED' })
+  @IsOptional()
+  @IsString()
+  assigneeId?: string;
+
+  @ApiPropertyOptional({ description: 'Creator (Assigned By) employee UUID' })
+  @IsOptional()
+  @IsUUID()
+  createdById?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsUUID()
+  departmentId?: string;
+
+  @ApiPropertyOptional({ enum: DUE_DATE_PRESETS })
+  @IsOptional()
+  @IsIn(DUE_DATE_PRESETS)
+  dueDatePreset?: DueDatePreset;
+
+  @ApiPropertyOptional({ description: 'Start of due date range (YYYY-MM-DD or ISO)' })
+  @IsOptional()
+  @IsDateString()
+  dueDateFrom?: string;
+
+  @ApiPropertyOptional({ description: 'End of due date range (YYYY-MM-DD or ISO)' })
+  @IsOptional()
+  @IsDateString()
+  dueDateTo?: string;
+
+  @ApiPropertyOptional({ description: 'Client timezone offset in minutes (Date.getTimezoneOffset())' })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  tzOffsetMinutes?: number;
+}
 
 export class CreateTaskDto {
   @ApiProperty()
