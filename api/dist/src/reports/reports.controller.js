@@ -44,6 +44,31 @@ let ReportsController = class ReportsController {
         res.setHeader('Content-Disposition', `attachment; filename="rpc-orbit-attendance-${start}-${end}.pdf"`);
         res.send(buffer);
     }
+    getLeaveReport(month, employeeId, departmentId) {
+        return this.reportsService.getLeaveReport({ month, employeeId, departmentId });
+    }
+    async exportLeaveExcel(month, employeeId, departmentId, res) {
+        const resolvedMonth = month || new Date().toISOString().slice(0, 7);
+        const buffer = await this.reportsService.exportLeaveExcel({
+            month: resolvedMonth,
+            employeeId,
+            departmentId,
+        });
+        res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        res.setHeader('Content-Disposition', `attachment; filename="rpc-orbit-leaves-${resolvedMonth}.xlsx"`);
+        res.send(buffer);
+    }
+    async exportLeavePdf(month, employeeId, departmentId, res) {
+        const resolvedMonth = month || new Date().toISOString().slice(0, 7);
+        const buffer = await this.reportsService.exportLeavePdf({
+            month: resolvedMonth,
+            employeeId,
+            departmentId,
+        });
+        res.setHeader('Content-Type', 'application/pdf');
+        res.setHeader('Content-Disposition', `attachment; filename="rpc-orbit-leaves-${resolvedMonth}.pdf"`);
+        res.send(buffer);
+    }
 };
 exports.ReportsController = ReportsController;
 __decorate([
@@ -72,6 +97,38 @@ __decorate([
     __metadata("design:paramtypes", [String, String, Object]),
     __metadata("design:returntype", Promise)
 ], ReportsController.prototype, "exportPdf", null);
+__decorate([
+    (0, common_1.Get)('leaves'),
+    (0, roles_decorator_1.Roles)(client_1.UserRole.SUPER_ADMIN, client_1.UserRole.ADMIN_HR, client_1.UserRole.MANAGEMENT, client_1.UserRole.ACCOUNTS),
+    __param(0, (0, common_1.Query)('month')),
+    __param(1, (0, common_1.Query)('employeeId')),
+    __param(2, (0, common_1.Query)('departmentId')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String, String, String]),
+    __metadata("design:returntype", void 0)
+], ReportsController.prototype, "getLeaveReport", null);
+__decorate([
+    (0, common_1.Get)('leaves/excel'),
+    (0, roles_decorator_1.Roles)(client_1.UserRole.SUPER_ADMIN, client_1.UserRole.ADMIN_HR, client_1.UserRole.MANAGEMENT, client_1.UserRole.ACCOUNTS),
+    __param(0, (0, common_1.Query)('month')),
+    __param(1, (0, common_1.Query)('employeeId')),
+    __param(2, (0, common_1.Query)('departmentId')),
+    __param(3, (0, common_1.Res)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String, String, String, Object]),
+    __metadata("design:returntype", Promise)
+], ReportsController.prototype, "exportLeaveExcel", null);
+__decorate([
+    (0, common_1.Get)('leaves/pdf'),
+    (0, roles_decorator_1.Roles)(client_1.UserRole.SUPER_ADMIN, client_1.UserRole.ADMIN_HR, client_1.UserRole.MANAGEMENT, client_1.UserRole.ACCOUNTS),
+    __param(0, (0, common_1.Query)('month')),
+    __param(1, (0, common_1.Query)('employeeId')),
+    __param(2, (0, common_1.Query)('departmentId')),
+    __param(3, (0, common_1.Res)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String, String, String, Object]),
+    __metadata("design:returntype", Promise)
+], ReportsController.prototype, "exportLeavePdf", null);
 exports.ReportsController = ReportsController = __decorate([
     (0, swagger_1.ApiTags)('Reports & Dashboard'),
     (0, swagger_1.ApiBearerAuth)(),

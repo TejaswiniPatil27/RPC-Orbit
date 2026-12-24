@@ -1,8 +1,14 @@
-import { Injectable } from '@nestjs/common';
-import { AttendanceStatus, EmploymentStatus, RequestStatus, TaskStatus } from '@prisma/client';
+import { BadRequestException, Injectable } from '@nestjs/common';
+import { AttendanceStatus, EmploymentStatus, LeaveType, RequestStatus, TaskStatus } from '@prisma/client';
 import * as ExcelJS from 'exceljs';
 import * as PDFDocument from 'pdfkit';
 import { PrismaService } from '../prisma/prisma.service';
+
+export interface LeaveReportFilter {
+  month?: string;
+  employeeId?: string;
+  departmentId?: string;
+}
 
 @Injectable()
 export class ReportsService {
@@ -154,6 +160,157 @@ export class ReportsService {
           .fontSize(9)
           .text(
             `${r.date.toISOString().slice(0, 10)} | ${r.employee.employeeCode} ${r.employee.fullName} | ${r.status} | Mode: ${r.punchInMode || '-'} | Mins: ${r.workingMinutes} | Late: ${r.isLate ? 'Yes' : 'No'}`,
+          );
+      }
+
+      doc.end();
+    });
+  }
+
+  private resolveMonthRange(month?: string) {
+    const resolved = month || new Date().toISOString().slice(0, 7);
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(resolved)) {
+      throw new BadRequestException('Invalid month format. Expected YYYY-MM.');
+    }
+    const [yearStr, monStr] = resolved.split('-');
+    const year = Number(yearStr);
+    const mon = Number(monStr);
+    const monthStart = new Date(Date.UTC(year, mon - 1, 1));
+    const monthEnd = new Date(Date.UTC(year, mon, 0));
+    return { month: resolved, monthStart, monthEnd };
+  }
+
+  private async fetchLeaveReportData(filter: LeaveReportFilter) {
+    const { month, monthStart, monthEnd } = this.resolveMonthRange(filter.month);
+
+    const leaves = await this.prisma.leaveRequest.findMany({
+      where: {
+        startDate: { lte: monthEnd },
+        endDate: { gte: monthStart },
+        ...(filter.employeeId ? { employeeId: filter.employeeId } : {}),
+        ...(filter.departmentId ? { employee: { departmentId: filter.departmentId } } : {}),
+      },
+      include: {
+        employee: {
+          select: {
+            id: true,
+            employeeCode: true,
+            fullName: true,
+            department: { select: { name: true } },
+          },
+        },
+      },
+      orderBy: [{ startDate: 'desc' }, { employee: { employeeCode: 'asc' } }],
+    });
+
+    const byType = {
+      [LeaveType.PAID]: 0,
+      [LeaveType.UNPAID]: 0,
+      [LeaveType.HALF_DAY]: 0,
+    };
+    let approvedDays = 0;
+    let pendingRequests = 0;
+    let rejectedRequests = 0;
+
+    for (const l of leaves) {
+      if (l.status === RequestStatus.APPROVED) {
+        approvedDays += l.totalDays;
+        byType[l.leaveType] = (byType[l.leaveType] || 0) + l.totalDays;
+      } else if (l.status === RequestStatus.PENDING) {
+        pendingRequests += 1;
+      } else if (l.status === RequestStatus.REJECTED) {
+        rejectedRequests += 1;
+      }
+    }
+
+    const records = leaves.map((l) => ({
+      id: l.id,
+      employeeId: l.employee.id,
+      employeeCode: l.employee.employeeCode,
+      employeeName: l.employee.fullName,
+      department: l.employee.department?.name || '-',
+      leaveType: l.leaveType,
+      startDate: l.startDate.toISOString().slice(0, 10),
+      endDate: l.endDate.toISOString().slice(0, 10),
+      totalDays: l.totalDays,
+      status: l.status,
+      isSickLeave: l.isSickLeave,
+      isSandwichFlagged: l.isSandwichFlagged,
+      reason: l.reason,
+      reviewRemarks: l.reviewRemarks || '-',
+    }));
+
+    return {
+      month,
+      summary: {
+        totalRequests: leaves.length,
+        approvedDays,
+        pendingRequests,
+        rejectedRequests,
+        byType,
+      },
+      records,
+    };
+  }
+
+  async getLeaveReport(filter: LeaveReportFilter) {
+    return this.fetchLeaveReportData(filter);
+  }
+
+  async exportLeaveExcel(filter: LeaveReportFilter): Promise<Buffer> {
+    const report = await this.fetchLeaveReportData(filter);
+    const workbook = new ExcelJS.Workbook();
+    const sheet = workbook.addWorksheet('Leave Report');
+    sheet.columns = [
+      { header: 'Emp ID', key: 'employeeCode', width: 12 },
+      { header: 'Name', key: 'employeeName', width: 24 },
+      { header: 'Department', key: 'department', width: 18 },
+      { header: 'Type', key: 'leaveType', width: 12 },
+      { header: 'Start Date', key: 'startDate', width: 14 },
+      { header: 'End Date', key: 'endDate', width: 14 },
+      { header: 'Days', key: 'totalDays', width: 10 },
+      { header: 'Status', key: 'status', width: 12 },
+      { header: 'Sick', key: 'isSickLeave', width: 8 },
+      { header: 'Sandwich', key: 'isSandwichFlagged', width: 10 },
+      { header: 'Reason', key: 'reason', width: 32 },
+      { header: 'Remarks', key: 'reviewRemarks', width: 28 },
+    ];
+
+    for (const r of report.records) {
+      sheet.addRow({
+        ...r,
+        isSickLeave: r.isSickLeave ? 'Yes' : 'No',
+        isSandwichFlagged: r.isSandwichFlagged ? 'Yes' : 'No',
+      });
+    }
+
+    const arrayBuffer = await workbook.xlsx.writeBuffer();
+    return Buffer.from(arrayBuffer);
+  }
+
+  async exportLeavePdf(filter: LeaveReportFilter): Promise<Buffer> {
+    const report = await this.fetchLeaveReportData(filter);
+
+    return new Promise((resolve) => {
+      const doc = new PDFDocument({ margin: 40 });
+      const chunks: Buffer[] = [];
+      doc.on('data', (chunk) => chunks.push(chunk));
+      doc.on('end', () => resolve(Buffer.concat(chunks)));
+
+      doc.fontSize(16).text('RPC Orbit — Leave Report', { align: 'center' });
+      doc
+        .fontSize(10)
+        .text(
+          `Month: ${report.month} | Total Requests: ${report.summary.totalRequests} | Approved Days: ${report.summary.approvedDays}`,
+          { align: 'center' },
+        );
+      doc.moveDown();
+
+      for (const r of report.records) {
+        doc
+          .fontSize(9)
+          .text(
+            `${r.employeeCode} ${r.employeeName} (${r.department}) | ${r.leaveType} | ${r.startDate} to ${r.endDate} (${r.totalDays}d) | ${r.status}`,
           );
       }
 

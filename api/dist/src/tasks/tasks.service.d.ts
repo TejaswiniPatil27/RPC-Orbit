@@ -39,20 +39,20 @@ export declare class TasksService {
         };
     } & {
         id: string;
-        status: import(".prisma/client").$Enums.TaskStatus;
+        description: string | null;
         createdAt: Date;
         updatedAt: Date;
         departmentId: string | null;
-        description: string | null;
+        status: import(".prisma/client").$Enums.TaskStatus;
         title: string;
-        taskNumber: string;
-        instructions: string | null;
         priority: import(".prisma/client").$Enums.TaskPriority;
-        dueDate: Date | null;
-        completionDate: Date | null;
-        attachmentKeys: string[];
         assigneeId: string | null;
         createdById: string;
+        dueDate: Date | null;
+        instructions: string | null;
+        taskNumber: string;
+        completionDate: Date | null;
+        attachmentKeys: string[];
     }>;
     private getTaskLocalDateString;
     private addDaysToDateString;
@@ -74,20 +74,20 @@ export declare class TasksService {
         };
     } & {
         id: string;
-        status: import(".prisma/client").$Enums.TaskStatus;
+        description: string | null;
         createdAt: Date;
         updatedAt: Date;
         departmentId: string | null;
-        description: string | null;
+        status: import(".prisma/client").$Enums.TaskStatus;
         title: string;
-        taskNumber: string;
-        instructions: string | null;
         priority: import(".prisma/client").$Enums.TaskPriority;
-        dueDate: Date | null;
-        completionDate: Date | null;
-        attachmentKeys: string[];
         assigneeId: string | null;
         createdById: string;
+        dueDate: Date | null;
+        instructions: string | null;
+        taskNumber: string;
+        completionDate: Date | null;
+        attachmentKeys: string[];
     })[]>;
     private formatDateInOffset;
     getSummary(params: {
@@ -126,20 +126,20 @@ export declare class TasksService {
             };
         } & {
             id: string;
-            status: import(".prisma/client").$Enums.TaskStatus;
+            description: string | null;
             createdAt: Date;
             updatedAt: Date;
             departmentId: string | null;
-            description: string | null;
+            status: import(".prisma/client").$Enums.TaskStatus;
             title: string;
-            taskNumber: string;
-            instructions: string | null;
             priority: import(".prisma/client").$Enums.TaskPriority;
-            dueDate: Date | null;
-            completionDate: Date | null;
-            attachmentKeys: string[];
             assigneeId: string | null;
             createdById: string;
+            dueDate: Date | null;
+            instructions: string | null;
+            taskNumber: string;
+            completionDate: Date | null;
+            attachmentKeys: string[];
         })[];
     }>;
     findOne(id: string): Promise<{
@@ -166,8 +166,8 @@ export declare class TasksService {
             id: string;
             createdAt: Date;
             taskId: string;
-            authorId: string;
             content: string;
+            authorId: string;
         })[];
         progressHistory: ({
             updatedBy: {
@@ -177,28 +177,28 @@ export declare class TasksService {
             };
         } & {
             id: string;
-            status: import(".prisma/client").$Enums.TaskStatus;
             createdAt: Date;
+            status: import(".prisma/client").$Enums.TaskStatus;
+            progressUpdate: string | null;
             taskId: string;
             updatedById: string;
-            progressUpdate: string | null;
         })[];
     } & {
         id: string;
-        status: import(".prisma/client").$Enums.TaskStatus;
+        description: string | null;
         createdAt: Date;
         updatedAt: Date;
         departmentId: string | null;
-        description: string | null;
+        status: import(".prisma/client").$Enums.TaskStatus;
         title: string;
-        taskNumber: string;
-        instructions: string | null;
         priority: import(".prisma/client").$Enums.TaskPriority;
-        dueDate: Date | null;
-        completionDate: Date | null;
-        attachmentKeys: string[];
         assigneeId: string | null;
         createdById: string;
+        dueDate: Date | null;
+        instructions: string | null;
+        taskNumber: string;
+        completionDate: Date | null;
+        attachmentKeys: string[];
     }>;
     update(id: string, dto: UpdateTaskDto, userId: string): Promise<{
         department: {
@@ -217,20 +217,20 @@ export declare class TasksService {
         };
     } & {
         id: string;
-        status: import(".prisma/client").$Enums.TaskStatus;
+        description: string | null;
         createdAt: Date;
         updatedAt: Date;
         departmentId: string | null;
-        description: string | null;
+        status: import(".prisma/client").$Enums.TaskStatus;
         title: string;
-        taskNumber: string;
-        instructions: string | null;
         priority: import(".prisma/client").$Enums.TaskPriority;
-        dueDate: Date | null;
-        completionDate: Date | null;
-        attachmentKeys: string[];
         assigneeId: string | null;
         createdById: string;
+        dueDate: Date | null;
+        instructions: string | null;
+        taskNumber: string;
+        completionDate: Date | null;
+        attachmentKeys: string[];
     }>;
     updateProgress(id: string, dto: UpdateTaskProgressDto, userId: string): Promise<{
         department: {
@@ -256,8 +256,8 @@ export declare class TasksService {
             id: string;
             createdAt: Date;
             taskId: string;
-            authorId: string;
             content: string;
+            authorId: string;
         })[];
         progressHistory: ({
             updatedBy: {
@@ -267,28 +267,28 @@ export declare class TasksService {
             };
         } & {
             id: string;
-            status: import(".prisma/client").$Enums.TaskStatus;
             createdAt: Date;
+            status: import(".prisma/client").$Enums.TaskStatus;
+            progressUpdate: string | null;
             taskId: string;
             updatedById: string;
-            progressUpdate: string | null;
         })[];
     } & {
         id: string;
-        status: import(".prisma/client").$Enums.TaskStatus;
+        description: string | null;
         createdAt: Date;
         updatedAt: Date;
         departmentId: string | null;
-        description: string | null;
+        status: import(".prisma/client").$Enums.TaskStatus;
         title: string;
-        taskNumber: string;
-        instructions: string | null;
         priority: import(".prisma/client").$Enums.TaskPriority;
-        dueDate: Date | null;
-        completionDate: Date | null;
-        attachmentKeys: string[];
         assigneeId: string | null;
         createdById: string;
+        dueDate: Date | null;
+        instructions: string | null;
+        taskNumber: string;
+        completionDate: Date | null;
+        attachmentKeys: string[];
     }>;
     getHistory(id: string): Promise<({
         updatedBy: {
@@ -298,11 +298,11 @@ export declare class TasksService {
         };
     } & {
         id: string;
-        status: import(".prisma/client").$Enums.TaskStatus;
         createdAt: Date;
+        status: import(".prisma/client").$Enums.TaskStatus;
+        progressUpdate: string | null;
         taskId: string;
         updatedById: string;
-        progressUpdate: string | null;
     })[]>;
     addComment(taskId: string, authorId: string, content: string): Promise<{
         author: {
@@ -313,8 +313,8 @@ export declare class TasksService {
         id: string;
         createdAt: Date;
         taskId: string;
-        authorId: string;
         content: string;
+        authorId: string;
     }>;
     checkOverdueTasks(): Promise<void>;
 }

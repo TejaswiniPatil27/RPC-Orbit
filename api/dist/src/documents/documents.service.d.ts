@@ -30,10 +30,10 @@ export declare class DocumentsService {
         }[];
     } & {
         id: string;
-        updatedAt: Date;
-        employeeId: string | null;
         createdAt: Date;
+        updatedAt: Date;
         departmentId: string | null;
+        employeeId: string | null;
         title: string;
         category: import(".prisma/client").$Enums.DocumentCategory;
         allowedRoles: import(".prisma/client").$Enums.UserRole[];
@@ -47,14 +47,14 @@ export declare class DocumentsService {
         id: string;
         role: string;
     }, category?: DocumentCategory): Promise<({
+        department: {
+            id: string;
+            name: string;
+        } | null;
         employee: {
             id: string;
             employeeCode: string;
             fullName: string;
-        } | null;
-        department: {
-            id: string;
-            name: string;
         } | null;
         uploadedBy: {
             id: string;
@@ -69,10 +69,10 @@ export declare class DocumentsService {
         }[];
     } & {
         id: string;
-        updatedAt: Date;
-        employeeId: string | null;
         createdAt: Date;
+        updatedAt: Date;
         departmentId: string | null;
+        employeeId: string | null;
         title: string;
         category: import(".prisma/client").$Enums.DocumentCategory;
         allowedRoles: import(".prisma/client").$Enums.UserRole[];

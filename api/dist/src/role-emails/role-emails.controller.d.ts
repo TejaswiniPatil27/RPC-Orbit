@@ -27,24 +27,24 @@ export declare class RoleEmailsController {
             };
         } & {
             id: string;
-            employeeId: string | null;
-            reason: string | null;
-            actionAt: Date;
             roleEmailId: string;
+            employeeId: string | null;
             previousEmployeeId: string | null;
             effectiveDate: Date;
+            reason: string | null;
             authorizedById: string;
             mailboxStatus: import(".prisma/client").$Enums.MailboxStatus;
+            actionAt: Date;
         })[];
     } & {
         id: string;
         createdAt: Date;
-        departmentId: string | null;
         updatedAt: Date;
-        status: import(".prisma/client").$Enums.MailboxStatus;
+        departmentId: string | null;
         email: string;
         purpose: string | null;
         currentEmployeeId: string | null;
+        status: import(".prisma/client").$Enums.MailboxStatus;
     })[]>;
     reassign(id: string, body: {
         newEmployeeId: string | null;
@@ -54,11 +54,11 @@ export declare class RoleEmailsController {
     }, user: AuthUser): Promise<{
         id: string;
         createdAt: Date;
-        departmentId: string | null;
         updatedAt: Date;
-        status: import(".prisma/client").$Enums.MailboxStatus;
+        departmentId: string | null;
         email: string;
         purpose: string | null;
         currentEmployeeId: string | null;
+        status: import(".prisma/client").$Enums.MailboxStatus;
     }>;
 }

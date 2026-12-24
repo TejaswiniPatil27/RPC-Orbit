@@ -5,41 +5,41 @@ export declare class SettingsController {
     constructor(settingsService: SettingsService);
     getDepartments(): import(".prisma/client").Prisma.PrismaPromise<{
         id: string;
-        updatedAt: Date;
         name: string;
-        createdAt: Date;
         description: string | null;
         isActive: boolean;
+        createdAt: Date;
+        updatedAt: Date;
     }[]>;
     createDepartment(body: {
         name: string;
         description?: string;
     }, user: AuthUser): Promise<{
         id: string;
-        updatedAt: Date;
         name: string;
-        createdAt: Date;
         description: string | null;
         isActive: boolean;
+        createdAt: Date;
+        updatedAt: Date;
     }>;
     getDesignations(): import(".prisma/client").Prisma.PrismaPromise<{
         id: string;
-        updatedAt: Date;
         name: string;
-        createdAt: Date;
         isActive: boolean;
+        createdAt: Date;
+        updatedAt: Date;
     }[]>;
     createDesignation(name: string, user: AuthUser): Promise<{
         id: string;
-        updatedAt: Date;
         name: string;
-        createdAt: Date;
         isActive: boolean;
+        createdAt: Date;
+        updatedAt: Date;
     }>;
     getAnnouncements(): import(".prisma/client").Prisma.PrismaPromise<{
         id: string;
-        createdAt: Date;
         isActive: boolean;
+        createdAt: Date;
         title: string;
         content: string;
     }[]>;
@@ -48,8 +48,8 @@ export declare class SettingsController {
         content: string;
     }, user: AuthUser): Promise<{
         id: string;
-        createdAt: Date;
         isActive: boolean;
+        createdAt: Date;
         title: string;
         content: string;
     }>;

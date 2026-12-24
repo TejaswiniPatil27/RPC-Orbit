@@ -6,45 +6,45 @@ export declare class SettingsService {
     constructor(prisma: PrismaService, audit: AuditService);
     getDepartments(): import(".prisma/client").Prisma.PrismaPromise<{
         id: string;
-        updatedAt: Date;
         name: string;
-        createdAt: Date;
         description: string | null;
         isActive: boolean;
+        createdAt: Date;
+        updatedAt: Date;
     }[]>;
     createDepartment(name: string, description?: string, actorId?: string): Promise<{
         id: string;
-        updatedAt: Date;
         name: string;
-        createdAt: Date;
         description: string | null;
         isActive: boolean;
+        createdAt: Date;
+        updatedAt: Date;
     }>;
     getDesignations(): import(".prisma/client").Prisma.PrismaPromise<{
         id: string;
-        updatedAt: Date;
         name: string;
-        createdAt: Date;
         isActive: boolean;
+        createdAt: Date;
+        updatedAt: Date;
     }[]>;
     createDesignation(name: string, actorId?: string): Promise<{
         id: string;
-        updatedAt: Date;
         name: string;
-        createdAt: Date;
         isActive: boolean;
+        createdAt: Date;
+        updatedAt: Date;
     }>;
     getAnnouncements(): import(".prisma/client").Prisma.PrismaPromise<{
         id: string;
-        createdAt: Date;
         isActive: boolean;
+        createdAt: Date;
         title: string;
         content: string;
     }[]>;
     createAnnouncement(title: string, content: string, actorId?: string): Promise<{
         id: string;
-        createdAt: Date;
         isActive: boolean;
+        createdAt: Date;
         title: string;
         content: string;
     }>;

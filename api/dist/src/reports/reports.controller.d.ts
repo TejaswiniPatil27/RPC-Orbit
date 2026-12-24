@@ -30,4 +30,36 @@ export declare class ReportsController {
     }>;
     exportExcel(startDate: string, endDate: string, res: Response): Promise<void>;
     exportPdf(startDate: string, endDate: string, res: Response): Promise<void>;
+    getLeaveReport(month?: string, employeeId?: string, departmentId?: string): Promise<{
+        month: string;
+        summary: {
+            totalRequests: number;
+            approvedDays: number;
+            pendingRequests: number;
+            rejectedRequests: number;
+            byType: {
+                PAID: number;
+                UNPAID: number;
+                HALF_DAY: number;
+            };
+        };
+        records: {
+            id: string;
+            employeeId: string;
+            employeeCode: string;
+            employeeName: string;
+            department: string;
+            leaveType: import(".prisma/client").$Enums.LeaveType;
+            startDate: string;
+            endDate: string;
+            totalDays: number;
+            status: import(".prisma/client").$Enums.RequestStatus;
+            isSickLeave: boolean;
+            isSandwichFlagged: boolean;
+            reason: string;
+            reviewRemarks: string;
+        }[];
+    }>;
+    exportLeaveExcel(month: string, employeeId: string, departmentId: string, res: Response): Promise<void>;
+    exportLeavePdf(month: string, employeeId: string, departmentId: string, res: Response): Promise<void>;
 }

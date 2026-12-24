@@ -11,13 +11,13 @@ export declare class AuditController {
         } | null;
     } & {
         id: string;
+        createdAt: Date;
         action: string;
         entityType: string;
         entityId: string;
         before: import("@prisma/client/runtime/library").JsonValue | null;
         after: import("@prisma/client/runtime/library").JsonValue | null;
         ipAddress: string | null;
-        createdAt: Date;
         actorId: string | null;
     })[]>;
 }

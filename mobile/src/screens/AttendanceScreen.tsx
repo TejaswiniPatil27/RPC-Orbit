@@ -22,7 +22,7 @@ import * as Location from 'expo-location';
 import { api } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { AttendanceIcon } from '../components/AttendanceIcon';
-import { CalendarModal } from '../components/CalendarModal';
+import { CalendarPickerCard } from '../components/CalendarModal';
 
 const punchInImage = require('../assets/punch-in.jpg');
 const punchOutImage = require('../assets/punch-out.jpg');
@@ -558,12 +558,16 @@ export const AttendanceScreen: React.FC = () => {
 
       {/* Attendance Correction Modal */}
       <Modal
-        visible={correctionModalVisible && !(Platform.OS === 'ios' && showCorrCalendar)}
+        visible={correctionModalVisible}
         animationType="slide"
         transparent
         onRequestClose={() => {
-          setTimePickerTarget(null);
-          setCorrectionModalVisible(false);
+          if (showCorrCalendar) {
+            setShowCorrCalendar(false);
+          } else {
+            setTimePickerTarget(null);
+            setCorrectionModalVisible(false);
+          }
         }}
       >
         <KeyboardAvoidingView
@@ -681,8 +685,8 @@ export const AttendanceScreen: React.FC = () => {
                     value={iosTempTime}
                     mode="time"
                     display="spinner"
-                    onChange={(_, selectedTime) => {
-                      if (selectedTime) setIosTempTime(selectedTime);
+                    onValueChange={(_, selectedTime) => {
+                      setIosTempTime(selectedTime);
                     }}
                   />
                 </View>
@@ -723,6 +727,22 @@ export const AttendanceScreen: React.FC = () => {
               </View>
             </View>
           </ScrollView>
+
+          {showCorrCalendar && (
+            <TouchableOpacity
+              style={styles.inlineCalendarOverlay}
+              activeOpacity={1}
+              onPress={() => setShowCorrCalendar(false)}
+            >
+              <CalendarPickerCard
+                visible={showCorrCalendar}
+                selectedDate={corrDateObj}
+                title="Select Attendance Date"
+                onSelect={(date) => setCorrDateObj(date)}
+                onClose={() => setShowCorrCalendar(false)}
+              />
+            </TouchableOpacity>
+          )}
         </KeyboardAvoidingView>
       </Modal>
 
@@ -732,24 +752,15 @@ export const AttendanceScreen: React.FC = () => {
           mode="time"
           is24Hour={false}
           display="default"
-          onChange={(event, selectedTime) => {
+          onValueChange={(_, selectedTime) => {
             const target = timePickerTarget;
             setTimePickerTarget(null);
-            if (event.type === 'set' && selectedTime) {
-              if (target === 'in') setCorrPunchInDate(selectedTime);
-              else setCorrPunchOutDate(selectedTime);
-            }
+            if (target === 'in') setCorrPunchInDate(selectedTime);
+            else setCorrPunchOutDate(selectedTime);
           }}
+          onDismiss={() => setTimePickerTarget(null)}
         />
       )}
-
-      <CalendarModal
-        visible={showCorrCalendar}
-        selectedDate={corrDateObj}
-        title="Select Attendance Date"
-        onSelect={(date) => setCorrDateObj(date)}
-        onClose={() => setShowCorrCalendar(false)}
-      />
 
       {/* Loading Modal */}
       <Modal visible={loading} transparent animationType="fade">
@@ -940,6 +951,18 @@ const styles = StyleSheet.create({
   helperText: { fontSize: 12, color: '#64748B', marginBottom: 2 },
   modalBackdrop: { flex: 1, backgroundColor: 'rgba(15, 23, 42, 0.55)', justifyContent: 'center', padding: 20 },
   modalBackdropKAV: { flex: 1, backgroundColor: 'rgba(15, 23, 42, 0.55)' },
+  inlineCalendarOverlay: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    backgroundColor: 'rgba(15, 23, 42, 0.5)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 20,
+    zIndex: 20,
+  },
   modalScrollContent: { flexGrow: 1, justifyContent: 'center', padding: 20 },
   modalCard: { backgroundColor: '#FFFFFF', borderRadius: 16, padding: 20 },
   modalHeader: {

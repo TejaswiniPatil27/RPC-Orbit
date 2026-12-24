@@ -25,13 +25,13 @@ export declare class AuditService {
     private resolveIpAddress;
     log(entry: AuditEntryInput): Promise<{
         id: string;
+        createdAt: Date;
         action: string;
         entityType: string;
         entityId: string;
         before: Prisma.JsonValue | null;
         after: Prisma.JsonValue | null;
         ipAddress: string | null;
-        createdAt: Date;
         actorId: string | null;
     }>;
     findAll(params: FindAuditLogsParams): Promise<({
@@ -43,13 +43,13 @@ export declare class AuditService {
         } | null;
     } & {
         id: string;
+        createdAt: Date;
         action: string;
         entityType: string;
         entityId: string;
         before: Prisma.JsonValue | null;
         after: Prisma.JsonValue | null;
         ipAddress: string | null;
-        createdAt: Date;
         actorId: string | null;
     })[]>;
 }

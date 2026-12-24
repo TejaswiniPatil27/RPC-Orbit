@@ -1,14 +1,18 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Modal, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
-interface CalendarModalProps {
-  visible: boolean;
+interface CalendarPickerCardProps {
+  visible?: boolean;
   selectedDate: Date | null;
   minimumDate?: Date;
   onSelect: (date: Date) => void;
   onClear?: () => void;
   onClose: () => void;
   title?: string;
+}
+
+interface CalendarModalProps extends CalendarPickerCardProps {
+  visible: boolean;
 }
 
 const WEEKDAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
@@ -32,8 +36,8 @@ const isSameDay = (a: Date, b: Date) =>
   a.getMonth() === b.getMonth() &&
   a.getDate() === b.getDate();
 
-export const CalendarModal: React.FC<CalendarModalProps> = ({
-  visible,
+export const CalendarPickerCard: React.FC<CalendarPickerCardProps> = ({
+  visible = true,
   selectedDate,
   minimumDate,
   onSelect,
@@ -114,9 +118,7 @@ export const CalendarModal: React.FC<CalendarModalProps> = ({
   };
 
   return (
-    <Modal visible={visible} animationType="fade" transparent onRequestClose={onClose}>
-      <TouchableOpacity style={styles.backdrop} activeOpacity={1} onPress={onClose}>
-        <TouchableOpacity style={styles.card} activeOpacity={1} onPress={() => {}}>
+    <TouchableOpacity style={styles.card} activeOpacity={1} onPress={() => {}}>
           {/* Title */}
           <View style={styles.topRow}>
             <Text style={styles.modalTitle}>{title}</Text>
@@ -219,11 +221,20 @@ export const CalendarModal: React.FC<CalendarModalProps> = ({
               </TouchableOpacity>
             </View>
           </View>
-        </TouchableOpacity>
-      </TouchableOpacity>
-    </Modal>
+    </TouchableOpacity>
   );
 };
+
+export const CalendarModal: React.FC<CalendarModalProps> = ({
+  visible,
+  ...rest
+}) => (
+  <Modal visible={visible} animationType="fade" transparent onRequestClose={rest.onClose}>
+    <TouchableOpacity style={styles.backdrop} activeOpacity={1} onPress={rest.onClose}>
+      <CalendarPickerCard visible={visible} {...rest} />
+    </TouchableOpacity>
+  </Modal>
+);
 
 const styles = StyleSheet.create({
   backdrop: {

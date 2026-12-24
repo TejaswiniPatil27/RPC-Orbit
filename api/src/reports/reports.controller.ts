@@ -48,4 +48,52 @@ export class ReportsController {
     res.setHeader('Content-Disposition', `attachment; filename="rpc-orbit-attendance-${start}-${end}.pdf"`);
     res.send(buffer);
   }
+
+  @Get('leaves')
+  @Roles(UserRole.SUPER_ADMIN, UserRole.ADMIN_HR, UserRole.MANAGEMENT, UserRole.ACCOUNTS)
+  getLeaveReport(
+    @Query('month') month?: string,
+    @Query('employeeId') employeeId?: string,
+    @Query('departmentId') departmentId?: string,
+  ) {
+    return this.reportsService.getLeaveReport({ month, employeeId, departmentId });
+  }
+
+  @Get('leaves/excel')
+  @Roles(UserRole.SUPER_ADMIN, UserRole.ADMIN_HR, UserRole.MANAGEMENT, UserRole.ACCOUNTS)
+  async exportLeaveExcel(
+    @Query('month') month: string,
+    @Query('employeeId') employeeId: string,
+    @Query('departmentId') departmentId: string,
+    @Res() res: Response,
+  ) {
+    const resolvedMonth = month || new Date().toISOString().slice(0, 7);
+    const buffer = await this.reportsService.exportLeaveExcel({
+      month: resolvedMonth,
+      employeeId,
+      departmentId,
+    });
+    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    res.setHeader('Content-Disposition', `attachment; filename="rpc-orbit-leaves-${resolvedMonth}.xlsx"`);
+    res.send(buffer);
+  }
+
+  @Get('leaves/pdf')
+  @Roles(UserRole.SUPER_ADMIN, UserRole.ADMIN_HR, UserRole.MANAGEMENT, UserRole.ACCOUNTS)
+  async exportLeavePdf(
+    @Query('month') month: string,
+    @Query('employeeId') employeeId: string,
+    @Query('departmentId') departmentId: string,
+    @Res() res: Response,
+  ) {
+    const resolvedMonth = month || new Date().toISOString().slice(0, 7);
+    const buffer = await this.reportsService.exportLeavePdf({
+      month: resolvedMonth,
+      employeeId,
+      departmentId,
+    });
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="rpc-orbit-leaves-${resolvedMonth}.pdf"`);
+    res.send(buffer);
+  }
 }
