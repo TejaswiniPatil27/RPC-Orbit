@@ -27,10 +27,10 @@ export class ReportsService {
       this.prisma.leaveRequest.count({ where: { status: RequestStatus.PENDING } }),
       this.prisma.attendanceCorrectionRequest.count({ where: { status: RequestStatus.PENDING } }),
       this.prisma.wfhRequest.count({ where: { status: RequestStatus.PENDING } }),
-      this.prisma.task.count({ where: { status: { in: [TaskStatus.PENDING, TaskStatus.IN_PROGRESS] } } }),
+      this.prisma.task.count({ where: { status: { in: [TaskStatus.NOT_STARTED, TaskStatus.IN_PROGRESS] } } }),
       this.prisma.task.count({
         where: {
-          status: { in: [TaskStatus.PENDING, TaskStatus.IN_PROGRESS] },
+          status: { in: [TaskStatus.NOT_STARTED, TaskStatus.IN_PROGRESS] },
           dueDate: { lt: now },
         },
       }),

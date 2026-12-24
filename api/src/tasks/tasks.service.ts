@@ -1,8 +1,15 @@
-import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
-import { TaskPriority, TaskStatus } from '@prisma/client';
+import { EmploymentStatus, TaskPriority, TaskStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
+import { CreateTaskDto, UpdateTaskDto, UpdateTaskProgressDto } from './dto/task.dto';
+
+const TASK_INCLUDE = {
+  assignee: { select: { id: true, employeeCode: true, fullName: true } },
+  department: { select: { id: true, name: true } },
+  createdBy: { select: { id: true, employeeCode: true, fullName: true } },
+};
 
 @Injectable()
 export class TasksService {
@@ -14,37 +21,48 @@ export class TasksService {
   ) {}
 
   private async nextTaskNumber(): Promise<string> {
+    const last = await this.prisma.task.findFirst({
+      orderBy: { createdAt: 'desc' },
+      select: { taskNumber: true },
+    });
+    const lastNum = last?.taskNumber ? parseInt(last.taskNumber.replace(/\D/g, ''), 10) || 0 : 0;
     const count = await this.prisma.task.count();
-    return `TSK-${String(count + 1).padStart(4, '0')}`;
+    const next = Math.max(lastNum, count) + 1;
+    return `TSK-${String(next).padStart(4, '0')}`;
   }
 
-  async create(
-    dto: {
-      title: string;
-      description?: string;
-      priority?: TaskPriority;
-      dueDate?: string;
-      assigneeId?: string;
-      departmentId?: string;
-    },
-    createdById: string,
-  ) {
+  async getAssignees() {
+    return this.prisma.employee.findMany({
+      where: {
+        employmentStatus: { in: [EmploymentStatus.ACTIVE, EmploymentStatus.ON_NOTICE] },
+      },
+      select: {
+        id: true,
+        employeeCode: true,
+        fullName: true,
+        department: { select: { id: true, name: true } },
+        designation: { select: { id: true, name: true } },
+      },
+      orderBy: { fullName: 'asc' },
+    });
+  }
+
+  async create(dto: CreateTaskDto, createdById: string) {
     const taskNumber = await this.nextTaskNumber();
     const task = await this.prisma.task.create({
       data: {
         taskNumber,
-        title: dto.title,
-        description: dto.description,
+        title: dto.title.trim(),
+        description: dto.description?.trim() || null,
+        instructions: dto.instructions?.trim() || null,
         priority: dto.priority || TaskPriority.MEDIUM,
+        status: TaskStatus.NOT_STARTED,
         dueDate: dto.dueDate ? new Date(dto.dueDate) : undefined,
-        assigneeId: dto.assigneeId,
-        departmentId: dto.departmentId,
+        assigneeId: dto.assigneeId || undefined,
+        departmentId: dto.departmentId || undefined,
         createdById,
       },
-      include: {
-        assignee: { select: { id: true, employeeCode: true, fullName: true } },
-        department: { select: { id: true, name: true } },
-      },
+      include: TASK_INCLUDE,
     });
 
     if (dto.assigneeId) {
@@ -67,29 +85,102 @@ export class TasksService {
         departmentId: filters.departmentId || undefined,
         status: filters.status || undefined,
       },
+      include: TASK_INCLUDE,
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  async findOne(id: string) {
+    const task = await this.prisma.task.findUnique({
+      where: { id },
       include: {
-        assignee: { select: { id: true, employeeCode: true, fullName: true } },
-        department: { select: { id: true, name: true } },
-        createdBy: { select: { id: true, fullName: true } },
+        ...TASK_INCLUDE,
+        progressHistory: {
+          include: {
+            updatedBy: { select: { id: true, employeeCode: true, fullName: true } },
+          },
+          orderBy: { createdAt: 'desc' },
+        },
         comments: {
           include: { author: { select: { id: true, fullName: true } } },
           orderBy: { createdAt: 'asc' },
         },
       },
-      orderBy: { createdAt: 'desc' },
     });
+    if (!task) throw new NotFoundException('Task not found');
+    return task;
   }
 
-  async updateStatus(id: string, status: TaskStatus) {
+  async update(id: string, dto: UpdateTaskDto, userId: string) {
+    const existing = await this.prisma.task.findUnique({ where: { id } });
+    if (!existing) throw new NotFoundException('Task not found');
+    if (existing.createdById !== userId) {
+      throw new ForbiddenException('Only the task creator can edit this task');
+    }
+
+    const updated = await this.prisma.task.update({
+      where: { id },
+      data: {
+        title: dto.title !== undefined ? dto.title.trim() : undefined,
+        description: dto.description !== undefined ? dto.description?.trim() || null : undefined,
+        instructions: dto.instructions !== undefined ? dto.instructions?.trim() || null : undefined,
+        priority: dto.priority,
+        dueDate: dto.dueDate !== undefined ? (dto.dueDate ? new Date(dto.dueDate) : null) : undefined,
+        assigneeId: dto.assigneeId !== undefined ? dto.assigneeId || null : undefined,
+        departmentId: dto.departmentId !== undefined ? dto.departmentId || null : undefined,
+      },
+      include: TASK_INCLUDE,
+    });
+
+    if (dto.assigneeId && dto.assigneeId !== existing.assigneeId) {
+      await this.notifications.notifyUser({
+        userId: dto.assigneeId,
+        title: `Task Assigned: ${updated.taskNumber}`,
+        body: updated.title,
+        type: 'TASK',
+        entityId: updated.id,
+      });
+    }
+
+    return updated;
+  }
+
+  async updateProgress(id: string, dto: UpdateTaskProgressDto, userId: string) {
     const task = await this.prisma.task.findUnique({ where: { id } });
     if (!task) throw new NotFoundException('Task not found');
 
-    return this.prisma.task.update({
-      where: { id },
-      data: {
-        status,
-        completionDate: status === TaskStatus.COMPLETED ? new Date() : null,
+    const [updatedTask] = await this.prisma.$transaction([
+      this.prisma.task.update({
+        where: { id },
+        data: {
+          status: dto.status,
+          completionDate: dto.status === TaskStatus.COMPLETED ? new Date() : null,
+        },
+        include: TASK_INCLUDE,
+      }),
+      this.prisma.taskProgressHistory.create({
+        data: {
+          taskId: id,
+          updatedById: userId,
+          status: dto.status,
+          progressUpdate: dto.progressUpdate?.trim() || null,
+        },
+      }),
+    ]);
+
+    return this.findOne(updatedTask.id);
+  }
+
+  async getHistory(id: string) {
+    const task = await this.prisma.task.findUnique({ where: { id }, select: { id: true } });
+    if (!task) throw new NotFoundException('Task not found');
+
+    return this.prisma.taskProgressHistory.findMany({
+      where: { taskId: id },
+      include: {
+        updatedBy: { select: { id: true, employeeCode: true, fullName: true } },
       },
+      orderBy: { createdAt: 'desc' },
     });
   }
 
@@ -104,7 +195,7 @@ export class TasksService {
   async checkOverdueTasks() {
     const overdue = await this.prisma.task.findMany({
       where: {
-        status: { in: [TaskStatus.PENDING, TaskStatus.IN_PROGRESS] },
+        status: { in: [TaskStatus.NOT_STARTED, TaskStatus.IN_PROGRESS] },
         dueDate: { lt: new Date() },
         assigneeId: { not: null },
       },

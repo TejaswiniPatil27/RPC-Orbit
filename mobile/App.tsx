@@ -1,16 +1,28 @@
 import React from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from './src/context/AuthContext';
 import { LoginScreen } from './src/screens/LoginScreen';
 import { HomeScreen } from './src/screens/HomeScreen';
 import { LeaveScreen } from './src/screens/LeaveScreen';
 import { TasksScreen } from './src/screens/TasksScreen';
+import { TaskDetailsScreen } from './src/screens/TaskDetailsScreen';
+import { CreateEditTaskScreen } from './src/screens/CreateEditTaskScreen';
 import { ProfileScreen } from './src/screens/ProfileScreen';
 import { TabIcon, TabIconName } from './src/components/TabIcon';
 
 const Tab = createBottomTabNavigator();
+const Stack = createNativeStackNavigator();
+
+const TasksStack = () => (
+  <Stack.Navigator screenOptions={{ headerShown: false }}>
+    <Stack.Screen name="TasksList" component={TasksScreen} />
+    <Stack.Screen name="TaskDetails" component={TaskDetailsScreen} />
+    <Stack.Screen name="CreateEditTask" component={CreateEditTaskScreen} />
+  </Stack.Navigator>
+);
 
 const MainTabs = () => {
   const insets = useSafeAreaInsets();
@@ -48,7 +60,7 @@ const MainTabs = () => {
     >
       <Tab.Screen name="Home" component={HomeScreen} options={{ title: 'RPC Orbit' }} />
       <Tab.Screen name="Leaves" component={LeaveScreen} />
-      <Tab.Screen name="Tasks" component={TasksScreen} />
+      <Tab.Screen name="Tasks" component={TasksStack} options={{ headerShown: false }} />
       <Tab.Screen name="Profile" component={ProfileScreen} />
     </Tab.Navigator>
   );

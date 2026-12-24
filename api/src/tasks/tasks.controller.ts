@@ -1,7 +1,8 @@
 import { Body, Controller, Get, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
-import { TaskPriority, TaskStatus } from '@prisma/client';
+import { TaskStatus } from '@prisma/client';
 import { TasksService } from './tasks.service';
+import { CreateTaskDto, UpdateTaskDto, UpdateTaskProgressDto } from './dto/task.dto';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { CurrentUser, AuthUser } from '../common/decorators/current-user.decorator';
 
@@ -12,20 +13,14 @@ import { CurrentUser, AuthUser } from '../common/decorators/current-user.decorat
 export class TasksController {
   constructor(private readonly tasksService: TasksService) {}
 
+  @Get('assignees')
+  getAssignees() {
+    return this.tasksService.getAssignees();
+  }
+
   @Post()
-  create(
-    @Body()
-    body: {
-      title: string;
-      description?: string;
-      priority?: TaskPriority;
-      dueDate?: string;
-      assigneeId?: string;
-      departmentId?: string;
-    },
-    @CurrentUser() user: AuthUser,
-  ) {
-    return this.tasksService.create(body, user.id);
+  create(@Body() dto: CreateTaskDto, @CurrentUser() user: AuthUser) {
+    return this.tasksService.create(dto, user.id);
   }
 
   @Get()
@@ -42,9 +37,37 @@ export class TasksController {
     return this.tasksService.findAll({ assigneeId: user.id });
   }
 
+  @Get(':id')
+  findOne(@Param('id') id: string) {
+    return this.tasksService.findOne(id);
+  }
+
+  @Patch(':id')
+  update(@Param('id') id: string, @Body() dto: UpdateTaskDto, @CurrentUser() user: AuthUser) {
+    return this.tasksService.update(id, dto, user.id);
+  }
+
+  @Post(':id/progress')
+  updateProgress(
+    @Param('id') id: string,
+    @Body() dto: UpdateTaskProgressDto,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.tasksService.updateProgress(id, dto, user.id);
+  }
+
+  @Get(':id/history')
+  getHistory(@Param('id') id: string) {
+    return this.tasksService.getHistory(id);
+  }
+
   @Patch(':id/status')
-  updateStatus(@Param('id') id: string, @Body('status') status: TaskStatus) {
-    return this.tasksService.updateStatus(id, status);
+  updateStatus(
+    @Param('id') id: string,
+    @Body('status') status: TaskStatus,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.tasksService.updateProgress(id, { status }, user.id);
   }
 
   @Post(':id/comments')
