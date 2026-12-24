@@ -37,6 +37,15 @@ let TasksController = class TasksController {
     findMine(user) {
         return this.tasksService.findAll({ assigneeId: user.id });
     }
+    getSummary(user, scope, date, tzOffsetMinutes) {
+        const parsedOffset = tzOffsetMinutes !== undefined ? Number(tzOffsetMinutes) : undefined;
+        return this.tasksService.getSummary({
+            userId: user.id,
+            scope: scope === 'all' ? 'all' : 'my',
+            date,
+            tzOffsetMinutes: Number.isFinite(parsedOffset) ? parsedOffset : undefined,
+        });
+    }
     findOne(id) {
         return this.tasksService.findOne(id);
     }
@@ -87,6 +96,16 @@ __decorate([
     __metadata("design:paramtypes", [Object]),
     __metadata("design:returntype", void 0)
 ], TasksController.prototype, "findMine", null);
+__decorate([
+    (0, common_1.Get)('summary'),
+    __param(0, (0, current_user_decorator_1.CurrentUser)()),
+    __param(1, (0, common_1.Query)('scope')),
+    __param(2, (0, common_1.Query)('date')),
+    __param(3, (0, common_1.Query)('tzOffsetMinutes')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String, String, String]),
+    __metadata("design:returntype", void 0)
+], TasksController.prototype, "getSummary", null);
 __decorate([
     (0, common_1.Get)(':id'),
     __param(0, (0, common_1.Param)('id')),

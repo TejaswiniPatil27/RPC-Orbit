@@ -90,6 +90,106 @@ export class TasksService {
     });
   }
 
+  private formatDateInOffset(date: Date, tzOffsetMinutes: number): string {
+    // getTimezoneOffset() returns (UTC - local) in minutes, so local = UTC - offset
+    const localMs = date.getTime() - tzOffsetMinutes * 60_000;
+    return new Date(localMs).toISOString().slice(0, 10);
+  }
+
+  async getSummary(params: {
+    userId: string;
+    scope: 'my' | 'all';
+    date?: string;
+    tzOffsetMinutes?: number;
+  }) {
+    const tzOffset = params.tzOffsetMinutes ?? new Date().getTimezoneOffset();
+    const targetDate =
+      params.date && /^\d{4}-\d{2}-\d{2}$/.test(params.date)
+        ? params.date
+        : this.formatDateInOffset(new Date(), tzOffset);
+
+    const whereScope = params.scope === 'my' ? { assigneeId: params.userId } : {};
+
+    const [groupedCounts, candidateDueTasks] = await Promise.all([
+      this.prisma.task.groupBy({
+        by: ['status'],
+        where: whereScope,
+        _count: { _all: true },
+      }),
+      this.prisma.task.findMany({
+        where: {
+          ...whereScope,
+          dueDate: {
+            gte: new Date(`${targetDate}T00:00:00.000Z`),
+            // Widen query window by +/- 18h to cover all client timezones, then filter accurately in JS
+            lte: new Date(new Date(`${targetDate}T23:59:59.999Z`).getTime() + 18 * 3600_000),
+          },
+        },
+        include: TASK_INCLUDE,
+        orderBy: [{ status: 'asc' }, { priority: 'asc' }, { createdAt: 'desc' }],
+      }),
+    ]);
+
+    // Also include tasks up to 18h before targetDate UTC midnight for positive-UTC offsets
+    const earlierCandidates = await this.prisma.task.findMany({
+      where: {
+        ...whereScope,
+        dueDate: {
+          gte: new Date(new Date(`${targetDate}T00:00:00.000Z`).getTime() - 18 * 3600_000),
+          lt: new Date(`${targetDate}T00:00:00.000Z`),
+        },
+      },
+      include: TASK_INCLUDE,
+      orderBy: [{ status: 'asc' }, { priority: 'asc' }, { createdAt: 'desc' }],
+    });
+
+    const isDueOnTargetDate = (dueDate: Date | null): boolean => {
+      if (!dueDate) return false;
+      const iso = dueDate.toISOString();
+      // Date-only values from web <input type="date"> are stored as T00:00:00.000Z
+      if (iso.endsWith('T00:00:00.000Z') && iso.slice(0, 10) === targetDate) {
+        return true;
+      }
+      return this.formatDateInOffset(dueDate, tzOffset) === targetDate;
+    };
+
+    const todayTasks = [...earlierCandidates, ...candidateDueTasks].filter((t) =>
+      isDueOnTargetDate(t.dueDate),
+    );
+
+    const countMap: Record<TaskStatus, number> = {
+      NOT_STARTED: 0,
+      IN_PROGRESS: 0,
+      COMPLETED: 0,
+      CANCELLED: 0,
+    };
+    for (const row of groupedCounts) {
+      countMap[row.status] = row._count._all;
+    }
+
+    const activeTodayTasks = todayTasks.filter((t) => t.status !== TaskStatus.CANCELLED);
+    const completedToday = activeTodayTasks.filter((t) => t.status === TaskStatus.COMPLETED).length;
+    const totalToday = activeTodayTasks.length;
+    const percentage = totalToday === 0 ? 0 : Math.round((completedToday / totalToday) * 100);
+
+    return {
+      date: targetDate,
+      scope: params.scope,
+      counts: {
+        notStarted: countMap.NOT_STARTED,
+        inProgress: countMap.IN_PROGRESS,
+        completed: countMap.COMPLETED,
+        cancelled: countMap.CANCELLED,
+      },
+      todayProgress: {
+        total: totalToday,
+        completed: completedToday,
+        percentage,
+      },
+      todayTasks,
+    };
+  }
+
   async findOne(id: string) {
     const task = await this.prisma.task.findUnique({
       where: { id },

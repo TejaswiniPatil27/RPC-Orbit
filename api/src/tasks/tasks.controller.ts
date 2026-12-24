@@ -37,6 +37,22 @@ export class TasksController {
     return this.tasksService.findAll({ assigneeId: user.id });
   }
 
+  @Get('summary')
+  getSummary(
+    @CurrentUser() user: AuthUser,
+    @Query('scope') scope?: 'my' | 'all',
+    @Query('date') date?: string,
+    @Query('tzOffsetMinutes') tzOffsetMinutes?: string,
+  ) {
+    const parsedOffset = tzOffsetMinutes !== undefined ? Number(tzOffsetMinutes) : undefined;
+    return this.tasksService.getSummary({
+      userId: user.id,
+      scope: scope === 'all' ? 'all' : 'my',
+      date,
+      tzOffsetMinutes: Number.isFinite(parsedOffset) ? parsedOffset : undefined,
+    });
+  }
+
   @Get(':id')
   findOne(@Param('id') id: string) {
     return this.tasksService.findOne(id);

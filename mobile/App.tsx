@@ -58,7 +58,7 @@ const MainTabs = () => {
         ),
       })}
     >
-      <Tab.Screen name="Home" component={HomeScreen} options={{ title: 'RPC Orbit' }} />
+      <Tab.Screen name="Home" component={HomeScreen} options={{ headerShown: false }} />
       <Tab.Screen name="Leaves" component={LeaveScreen} />
       <Tab.Screen name="Tasks" component={TasksStack} options={{ headerShown: false }} />
       <Tab.Screen name="Profile" component={ProfileScreen} />

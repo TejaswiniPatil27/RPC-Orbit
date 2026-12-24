@@ -89,6 +89,59 @@ export declare class TasksService {
         createdById: string;
         attachmentKeys: string[];
     })[]>;
+    private formatDateInOffset;
+    getSummary(params: {
+        userId: string;
+        scope: 'my' | 'all';
+        date?: string;
+        tzOffsetMinutes?: number;
+    }): Promise<{
+        date: string;
+        scope: "my" | "all";
+        counts: {
+            notStarted: number;
+            inProgress: number;
+            completed: number;
+            cancelled: number;
+        };
+        todayProgress: {
+            total: number;
+            completed: number;
+            percentage: number;
+        };
+        todayTasks: ({
+            department: {
+                id: string;
+                name: string;
+            } | null;
+            assignee: {
+                id: string;
+                employeeCode: string;
+                fullName: string;
+            } | null;
+            createdBy: {
+                id: string;
+                employeeCode: string;
+                fullName: string;
+            };
+        } & {
+            id: string;
+            description: string | null;
+            createdAt: Date;
+            updatedAt: Date;
+            departmentId: string | null;
+            status: import(".prisma/client").$Enums.TaskStatus;
+            title: string;
+            priority: import(".prisma/client").$Enums.TaskPriority;
+            dueDate: Date | null;
+            assigneeId: string | null;
+            instructions: string | null;
+            taskNumber: string;
+            completionDate: Date | null;
+            createdById: string;
+            attachmentKeys: string[];
+        })[];
+    }>;
     findOne(id: string): Promise<{
         department: {
             id: string;

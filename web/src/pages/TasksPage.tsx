@@ -104,10 +104,38 @@ const formatDateTime = (value: string) =>
     minute: '2-digit',
   });
 
+interface TaskSummaryResponse {
+  date: string;
+  scope: 'my' | 'all';
+  counts: {
+    notStarted: number;
+    inProgress: number;
+    completed: number;
+    cancelled: number;
+  };
+  todayProgress: {
+    total: number;
+    completed: number;
+    percentage: number;
+  };
+  todayTasks: TaskItem[];
+}
+
+const getLocalDateString = () => {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+};
+
 export const TasksPage: React.FC = () => {
   const { user } = useAuth();
   const [activeTab, setActiveTab] = useState<'my' | 'all'>('my');
   const [tasks, setTasks] = useState<TaskItem[]>([]);
+  const [summary, setSummary] = useState<TaskSummaryResponse | null>(null);
+  const [statusFilter, setStatusFilter] = useState<TaskStatus | 'ALL'>('ALL');
+  const [dueTodayOnly, setDueTodayOnly] = useState(false);
   const [employees, setEmployees] = useState<EmployeeSummary[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -139,8 +167,18 @@ export const TasksPage: React.FC = () => {
     setLoading(true);
     try {
       const endpoint = activeTab === 'my' ? '/tasks/my' : '/tasks';
-      const { data } = await api.get<TaskItem[]>(endpoint);
-      setTasks(data);
+      const [tasksRes, summaryRes] = await Promise.all([
+        api.get<TaskItem[]>(endpoint),
+        api.get<TaskSummaryResponse>('/tasks/summary', {
+          params: {
+            scope: activeTab,
+            date: getLocalDateString(),
+            tzOffsetMinutes: new Date().getTimezoneOffset(),
+          },
+        }),
+      ]);
+      setTasks(tasksRes.data);
+      setSummary(summaryRes.data);
     } finally {
       setLoading(false);
     }
@@ -269,38 +307,161 @@ export const TasksPage: React.FC = () => {
         </button>
       </div>
 
-      {/* My Task / All Task Tabs */}
-      <div className="inline-flex rounded-lg bg-slate-100 p-1 border border-slate-200">
-        <button
-          onClick={() => setActiveTab('my')}
-          className={`px-4 py-1.5 rounded-md text-sm font-medium transition ${
-            activeTab === 'my' ? 'bg-white text-rpc-navy shadow-sm' : 'text-slate-600 hover:text-slate-900'
-          }`}
-        >
-          My Task
-        </button>
-        <button
-          onClick={() => setActiveTab('all')}
-          className={`px-4 py-1.5 rounded-md text-sm font-medium transition ${
-            activeTab === 'all' ? 'bg-white text-rpc-navy shadow-sm' : 'text-slate-600 hover:text-slate-900'
-          }`}
-        >
-          All Task
-        </button>
+      {/* Today's Progress & Status Summary */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div className="lg:col-span-5 bg-gradient-to-br from-blue-700 to-rpc-navy rounded-2xl p-5 text-white shadow-sm flex flex-col justify-between">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wider text-blue-100">
+              Today&apos;s Progress
+            </p>
+            <div className="flex items-baseline gap-3 mt-1">
+              <span className="text-3xl font-extrabold">
+                {summary?.todayProgress.percentage ?? 0}%
+              </span>
+              <span className="text-xs text-blue-100">
+                {summary?.todayProgress.completed ?? 0} of {summary?.todayProgress.total ?? 0} today&apos;s tasks completed
+              </span>
+            </div>
+          </div>
+          <div className="mt-4 h-2 w-full rounded-full bg-white/25 overflow-hidden">
+            <div
+              className="h-full rounded-full bg-white transition-all duration-300"
+              style={{ width: `${summary?.todayProgress.percentage ?? 0}%` }}
+            />
+          </div>
+        </div>
+
+        <div className="lg:col-span-7 grid grid-cols-3 gap-3">
+          {(
+            [
+              {
+                key: 'NOT_STARTED' as TaskStatus,
+                label: 'NotStarted',
+                count: summary?.counts.notStarted ?? 0,
+                iconBg: 'bg-blue-50 text-blue-600',
+                icon: <Circle className="w-5 h-5" />,
+              },
+              {
+                key: 'IN_PROGRESS' as TaskStatus,
+                label: 'InProgress',
+                count: summary?.counts.inProgress ?? 0,
+                iconBg: 'bg-amber-50 text-amber-600',
+                icon: <Clock className="w-5 h-5" />,
+              },
+              {
+                key: 'COMPLETED' as TaskStatus,
+                label: 'Completed',
+                count: summary?.counts.completed ?? 0,
+                iconBg: 'bg-emerald-50 text-emerald-600',
+                icon: <CheckCircle2 className="w-5 h-5" />,
+              },
+            ]
+          ).map((card) => {
+            const active = statusFilter === card.key;
+            return (
+              <button
+                key={card.key}
+                type="button"
+                onClick={() => setStatusFilter((prev) => (prev === card.key ? 'ALL' : card.key))}
+                className={`bg-white rounded-2xl border p-4 text-left transition flex items-center gap-3 hover:shadow-sm ${
+                  active
+                    ? 'border-rpc-navy ring-2 ring-rpc-navy/20'
+                    : 'border-slate-200 hover:border-slate-300'
+                }`}
+              >
+                <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${card.iconBg}`}>
+                  {card.icon}
+                </div>
+                <div className="min-w-0">
+                  <div className="text-xl font-bold text-slate-900 leading-tight">{card.count}</div>
+                  <div className="text-xs font-medium text-slate-500 truncate">{card.label}</div>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* My Task / All Task Tabs + Today's Task Filter */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="inline-flex rounded-lg bg-slate-100 p-1 border border-slate-200">
+          <button
+            onClick={() => setActiveTab('my')}
+            className={`px-4 py-1.5 rounded-md text-sm font-medium transition ${
+              activeTab === 'my' ? 'bg-white text-rpc-navy shadow-sm' : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            My Task
+          </button>
+          <button
+            onClick={() => setActiveTab('all')}
+            className={`px-4 py-1.5 rounded-md text-sm font-medium transition ${
+              activeTab === 'all' ? 'bg-white text-rpc-navy shadow-sm' : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            All Task
+          </button>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setDueTodayOnly((prev) => !prev)}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition ${
+              dueTodayOnly
+                ? 'bg-blue-50 text-blue-700 border-blue-300'
+                : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+            }`}
+          >
+            <Calendar className="w-3.5 h-3.5" />
+            Today&apos;s Task ({summary?.todayTasks.length ?? 0})
+          </button>
+          {(statusFilter !== 'ALL' || dueTodayOnly) && (
+            <button
+              type="button"
+              onClick={() => {
+                setStatusFilter('ALL');
+                setDueTodayOnly(false);
+              }}
+              className="px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-500 hover:text-slate-800 hover:bg-slate-100"
+            >
+              Clear filters
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Task Cards Grid */}
-      {loading ? (
-        <div className="bg-white rounded-xl border border-slate-200 p-8 text-center text-sm text-slate-500">
-          Loading tasks...
-        </div>
-      ) : tasks.length === 0 ? (
-        <div className="bg-white rounded-xl border border-slate-200 p-8 text-center text-sm text-slate-500">
-          {activeTab === 'my' ? 'No tasks assigned to you yet.' : 'No tasks created yet.'}
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-          {tasks.map((task) => {
+      {(() => {
+        const todayIds = new Set((summary?.todayTasks ?? []).map((t) => t.id));
+        const filteredTasks = tasks.filter((t) => {
+          if (statusFilter !== 'ALL' && t.status !== statusFilter) return false;
+          if (dueTodayOnly && !todayIds.has(t.id)) return false;
+          return true;
+        });
+
+        if (loading) {
+          return (
+            <div className="bg-white rounded-xl border border-slate-200 p-8 text-center text-sm text-slate-500">
+              Loading tasks...
+            </div>
+          );
+        }
+        if (filteredTasks.length === 0) {
+          return (
+            <div className="bg-white rounded-xl border border-slate-200 p-8 text-center text-sm text-slate-500">
+              {statusFilter !== 'ALL' || dueTodayOnly
+                ? 'No tasks match the selected filter.'
+                : activeTab === 'my'
+                ? 'No tasks assigned to you yet.'
+                : 'No tasks created yet.'}
+            </div>
+          );
+        }
+
+        return (
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+            {filteredTasks.map((task) => {
             const statusMeta = getStatusMeta(task.status);
             const priorityMeta = PRIORITY_META[task.priority] || PRIORITY_META.MEDIUM;
             const isCreator = user?.id === task.createdById;
@@ -372,7 +533,8 @@ export const TasksPage: React.FC = () => {
             );
           })}
         </div>
-      )}
+        );
+      })()}
 
       {/* Create / Edit Task Modal */}
       {showFormModal && (
