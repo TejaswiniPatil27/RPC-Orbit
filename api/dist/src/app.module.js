@@ -24,6 +24,7 @@ const tasks_module_1 = require("./tasks/tasks.module");
 const documents_module_1 = require("./documents/documents.module");
 const reports_module_1 = require("./reports/reports.module");
 const settings_module_1 = require("./settings/settings.module");
+const queries_module_1 = require("./queries/queries.module");
 let AppModule = class AppModule {
 };
 exports.AppModule = AppModule;
@@ -46,6 +47,7 @@ exports.AppModule = AppModule = __decorate([
             documents_module_1.DocumentsModule,
             reports_module_1.ReportsModule,
             settings_module_1.SettingsModule,
+            queries_module_1.QueriesModule,
         ],
     })
 ], AppModule);

@@ -128,6 +128,7 @@ export const HomeScreen: React.FC = () => {
   const goToTaskDetails = (taskId: string) =>
     navigation.navigate('TaskDetails', { taskId });
   const goToAttendance = () => navigation.navigate('Attendance');
+  const goToRaiseQuery = () => navigation.navigate('RaiseQuery');
 
   const attendanceBadge = !todayRecord?.punchInTime
     ? { label: 'Not Punched In', bg: '#F1F5F9', text: '#475569' }
@@ -142,11 +143,15 @@ export const HomeScreen: React.FC = () => {
       : `In ${new Date(todayRecord.punchInTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} – Out ${new Date(todayRecord.punchOutTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
 
   return (
-    <ScrollView
-      style={styles.container}
-      contentContainerStyle={[styles.contentContainer, { paddingTop: Math.max(insets.top, 12) + 8 }]}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#1D4ED8']} />}
-    >
+    <View style={styles.screenWrap}>
+      <ScrollView
+        style={styles.container}
+        contentContainerStyle={[
+          styles.contentContainer,
+          { paddingTop: Math.max(insets.top, 12) + 8 },
+        ]}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#1D4ED8']} />}
+      >
       {/* Top Greeting Header */}
       <View style={styles.greetingRow}>
         <View style={styles.avatarCircle}>
@@ -318,13 +323,25 @@ export const HomeScreen: React.FC = () => {
           })}
         </View>
       )}
-    </ScrollView>
+      </ScrollView>
+
+      {/* Floating Raise Query Button */}
+      <TouchableOpacity
+        style={styles.fab}
+        activeOpacity={0.88}
+        onPress={goToRaiseQuery}
+      >
+        <Text style={styles.fabIcon}>+</Text>
+        <Text style={styles.fabText}>Raise Query</Text>
+      </TouchableOpacity>
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
+  screenWrap: { flex: 1, backgroundColor: '#F8FAFC' },
   container: { flex: 1, backgroundColor: '#F8FAFC' },
-  contentContainer: { padding: 16, paddingBottom: 32 },
+  contentContainer: { padding: 16, paddingBottom: 88 },
   greetingRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -497,6 +514,34 @@ const styles = StyleSheet.create({
   moduleBadgeText: { fontSize: 11, fontWeight: '600' },
   moduleSub: { fontSize: 12, color: '#64748B' },
   moduleChevron: { fontSize: 22, color: '#94A3B8', fontWeight: '600', paddingLeft: 4 },
+  fab: {
+    position: 'absolute',
+    right: 16,
+    bottom: 16,
+    backgroundColor: '#0B3B75',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 18,
+    paddingVertical: 13,
+    borderRadius: 999,
+    shadowColor: '#0B3B75',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.3,
+    shadowRadius: 10,
+    elevation: 6,
+  },
+  fabIcon: {
+    color: '#FFFFFF',
+    fontSize: 18,
+    fontWeight: '700',
+    lineHeight: 20,
+  },
+  fabText: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '700',
+  },
   todayTasksHeader: {
     flexDirection: 'row',
     alignItems: 'center',

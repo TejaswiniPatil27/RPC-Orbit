@@ -12,6 +12,7 @@ import {
   Settings,
   ShieldAlert,
   LogOut,
+  HelpCircle,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
@@ -22,6 +23,7 @@ const navItems = [
   { to: '/attendance', label: 'Attendance & Geofence', icon: Clock },
   { to: '/leaves', label: 'Leaves & Holidays', icon: CalendarDays },
   { to: '/tasks', label: 'Task Board', icon: CheckSquare },
+  { to: '/queries', label: 'Queries', icon: HelpCircle },
   { to: '/documents', label: 'Document Vault', icon: FileText },
   { to: '/reports', label: 'Reports & Export', icon: BarChart3 },
   { to: '/settings', label: 'Settings & Weekly Offs', icon: Settings },

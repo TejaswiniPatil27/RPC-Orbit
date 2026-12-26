@@ -15,6 +15,7 @@ import { TasksModule } from './tasks/tasks.module';
 import { DocumentsModule } from './documents/documents.module';
 import { ReportsModule } from './reports/reports.module';
 import { SettingsModule } from './settings/settings.module';
+import { QueriesModule } from './queries/queries.module';
 
 @Module({
   imports: [
@@ -34,6 +35,7 @@ import { SettingsModule } from './settings/settings.module';
     DocumentsModule,
     ReportsModule,
     SettingsModule,
+    QueriesModule,
   ],
 })
 export class AppModule {}
