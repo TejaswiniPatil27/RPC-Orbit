@@ -38,14 +38,24 @@ export declare class SettingsService {
         id: string;
         isActive: boolean;
         createdAt: Date;
+        updatedAt: Date;
         title: string;
+        priority: import(".prisma/client").$Enums.AnnouncementPriority;
+        createdById: string | null;
         content: string;
+        isPinned: boolean;
+        expiresAt: Date | null;
     }[]>;
     createAnnouncement(title: string, content: string, actorId?: string): Promise<{
         id: string;
         isActive: boolean;
         createdAt: Date;
+        updatedAt: Date;
         title: string;
+        priority: import(".prisma/client").$Enums.AnnouncementPriority;
+        createdById: string | null;
         content: string;
+        isPinned: boolean;
+        expiresAt: Date | null;
     }>;
 }

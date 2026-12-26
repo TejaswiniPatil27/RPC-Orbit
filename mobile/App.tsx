@@ -14,6 +14,7 @@ import { CreateEditTaskScreen } from './src/screens/CreateEditTaskScreen';
 import { ProfileScreen } from './src/screens/ProfileScreen';
 import { QueriesScreen } from './src/screens/QueriesScreen';
 import { RaiseQueryScreen } from './src/screens/RaiseQueryScreen';
+import { AnnouncementsScreen } from './src/screens/AnnouncementsScreen';
 import { TabIcon, TabIconName } from './src/components/TabIcon';
 
 const Tab = createBottomTabNavigator();
@@ -69,6 +70,7 @@ const AppStack = () => (
     <Stack.Screen name="CreateEditTask" component={CreateEditTaskScreen} />
     <Stack.Screen name="Queries" component={QueriesScreen} />
     <Stack.Screen name="RaiseQuery" component={RaiseQueryScreen} />
+    <Stack.Screen name="Announcements" component={AnnouncementsScreen} />
   </Stack.Navigator>
 );
 

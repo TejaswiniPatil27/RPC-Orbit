@@ -10,6 +10,7 @@ import {
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { api } from '../api/client';
+import { EmployeeAnnouncement, fetchAnnouncements } from '../api/announcements';
 import { useAuth } from '../context/AuthContext';
 import {
   PRIORITY_COLORS,
@@ -73,6 +74,8 @@ export const HomeScreen: React.FC = () => {
 
   const [todayRecord, setTodayRecord] = useState<any>(null);
   const [summary, setSummary] = useState<TaskSummaryResponse | null>(null);
+  const [latestAnnouncement, setLatestAnnouncement] = useState<EmployeeAnnouncement | null>(null);
+  const [unreadAnnouncements, setUnreadAnnouncements] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
 
   const loadToday = useCallback(async () => {
@@ -99,9 +102,19 @@ export const HomeScreen: React.FC = () => {
     }
   }, []);
 
+  const loadAnnouncements = useCallback(async () => {
+    try {
+      const res = await fetchAnnouncements();
+      setUnreadAnnouncements(res.unreadCount);
+      setLatestAnnouncement(res.items[0] ?? null);
+    } catch (e) {
+      console.error(e);
+    }
+  }, []);
+
   const loadAll = useCallback(async () => {
-    await Promise.all([loadToday(), loadTaskSummary()]);
-  }, [loadToday, loadTaskSummary]);
+    await Promise.all([loadToday(), loadTaskSummary(), loadAnnouncements()]);
+  }, [loadToday, loadTaskSummary, loadAnnouncements]);
 
   useFocusEffect(
     useCallback(() => {
@@ -129,6 +142,7 @@ export const HomeScreen: React.FC = () => {
     navigation.navigate('TaskDetails', { taskId });
   const goToAttendance = () => navigation.navigate('Attendance');
   const goToRaiseQuery = () => navigation.navigate('RaiseQuery');
+  const goToAnnouncements = () => navigation.navigate('Announcements');
 
   const attendanceBadge = !todayRecord?.punchInTime
     ? { label: 'Not Punched In', bg: '#F1F5F9', text: '#475569' }
@@ -263,6 +277,37 @@ export const HomeScreen: React.FC = () => {
             </View>
             <Text style={styles.moduleSub} numberOfLines={1}>
               {attendanceSubtitle}
+            </Text>
+          </View>
+        </View>
+        <Text style={styles.moduleChevron}>›</Text>
+      </TouchableOpacity>
+
+      {/* Announcements / Notice Board */}
+      <TouchableOpacity
+        style={styles.moduleCard}
+        activeOpacity={0.8}
+        onPress={goToAnnouncements}
+      >
+        <View style={styles.moduleLeft}>
+          <View style={[styles.moduleIconBox, { backgroundColor: '#FEF3C7' }]}>
+            <Text style={{ fontSize: 18 }}>📢</Text>
+          </View>
+          <View style={styles.moduleTextWrap}>
+            <View style={styles.moduleTitleRow}>
+              <Text style={styles.moduleTitle}>Announcements</Text>
+              {unreadAnnouncements > 0 && (
+                <View style={[styles.moduleBadge, { backgroundColor: '#DBEAFE' }]}>
+                  <Text style={[styles.moduleBadgeText, { color: '#1D4ED8' }]}>
+                    {unreadAnnouncements} new
+                  </Text>
+                </View>
+              )}
+            </View>
+            <Text style={styles.moduleSub} numberOfLines={1}>
+              {latestAnnouncement
+                ? latestAnnouncement.title
+                : 'No active company notices'}
             </Text>
           </View>
         </View>

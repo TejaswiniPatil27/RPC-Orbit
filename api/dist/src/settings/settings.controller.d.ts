@@ -40,8 +40,13 @@ export declare class SettingsController {
         id: string;
         isActive: boolean;
         createdAt: Date;
+        updatedAt: Date;
         title: string;
+        priority: import(".prisma/client").$Enums.AnnouncementPriority;
+        createdById: string | null;
         content: string;
+        isPinned: boolean;
+        expiresAt: Date | null;
     }[]>;
     createAnnouncement(body: {
         title: string;
@@ -50,7 +55,12 @@ export declare class SettingsController {
         id: string;
         isActive: boolean;
         createdAt: Date;
+        updatedAt: Date;
         title: string;
+        priority: import(".prisma/client").$Enums.AnnouncementPriority;
+        createdById: string | null;
         content: string;
+        isPinned: boolean;
+        expiresAt: Date | null;
     }>;
 }
