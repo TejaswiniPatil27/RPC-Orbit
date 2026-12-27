@@ -1,5 +1,5 @@
-import React from 'react';
-import { NavigationContainer } from '@react-navigation/native';
+import React, { useCallback, useEffect, useRef } from 'react';
+import { NavigationContainer, createNavigationContainerRef } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -16,9 +16,14 @@ import { QueriesScreen } from './src/screens/QueriesScreen';
 import { RaiseQueryScreen } from './src/screens/RaiseQueryScreen';
 import { AnnouncementsScreen } from './src/screens/AnnouncementsScreen';
 import { TabIcon, TabIconName } from './src/components/TabIcon';
+import {
+  registerFcmTokenWithBackend,
+  subscribeToNotificationEvents,
+} from './src/services/notifications';
 
 const Tab = createBottomTabNavigator();
 const Stack = createNativeStackNavigator();
+const navigationRef = createNavigationContainerRef<Record<string, object | undefined>>();
 
 const MainTabs = () => {
   const insets = useSafeAreaInsets();
@@ -76,6 +81,30 @@ const AppStack = () => (
 
 const RootNavigator = () => {
   const { token, loading } = useAuth();
+  const pendingTaskIdRef = useRef<string | null>(null);
+
+  const openTask = useCallback((taskId: string) => {
+    if (navigationRef.isReady()) {
+      navigationRef.navigate('TaskDetails', { taskId });
+      pendingTaskIdRef.current = null;
+    } else {
+      pendingTaskIdRef.current = taskId;
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!token) return;
+
+    registerFcmTokenWithBackend();
+    const unsubscribe = subscribeToNotificationEvents(openTask);
+
+    if (pendingTaskIdRef.current && navigationRef.isReady()) {
+      openTask(pendingTaskIdRef.current);
+    }
+
+    return unsubscribe;
+  }, [token, openTask]);
+
   if (loading) return null;
   return token ? <AppStack /> : <LoginScreen />;
 };
@@ -84,7 +113,7 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <AuthProvider>
-        <NavigationContainer>
+        <NavigationContainer ref={navigationRef}>
           <RootNavigator />
         </NavigationContainer>
       </AuthProvider>

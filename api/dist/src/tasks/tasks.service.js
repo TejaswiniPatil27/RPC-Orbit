@@ -81,13 +81,15 @@ let TasksService = TasksService_1 = class TasksService {
             entityId: task.id,
             after: task,
         });
-        if (dto.assigneeId) {
+        if (dto.assigneeId && dto.assigneeId !== createdById) {
+            const assignerName = task.createdBy?.fullName || 'Someone';
             await this.notifications.notifyUser({
                 userId: dto.assigneeId,
                 title: `New Task Assigned: ${task.taskNumber}`,
-                body: task.title,
+                body: `${assignerName} assigned you "${task.title}"`,
                 type: 'TASK',
                 entityId: task.id,
+                data: { event: 'TASK_ASSIGNED' },
             });
         }
         return task;
@@ -321,13 +323,27 @@ let TasksService = TasksService_1 = class TasksService {
             before: existing,
             after: updated,
         });
-        if (dto.assigneeId && dto.assigneeId !== existing.assigneeId) {
+        if (dto.assigneeId &&
+            dto.assigneeId !== existing.assigneeId &&
+            dto.assigneeId !== userId) {
+            const assignerName = updated.createdBy?.fullName || 'Someone';
             await this.notifications.notifyUser({
                 userId: dto.assigneeId,
                 title: `Task Assigned: ${updated.taskNumber}`,
-                body: updated.title,
+                body: `${assignerName} assigned you "${updated.title}"`,
                 type: 'TASK',
                 entityId: updated.id,
+                data: { event: 'TASK_ASSIGNED' },
+            });
+        }
+        if (existing.createdById !== userId) {
+            await this.notifications.notifyUser({
+                userId: existing.createdById,
+                title: `Task Updated: ${updated.taskNumber}`,
+                body: `"${updated.title}" was updated.`,
+                type: 'TASK',
+                entityId: updated.id,
+                data: { event: 'TASK_UPDATED' },
             });
         }
         return updated;
@@ -370,6 +386,28 @@ let TasksService = TasksService_1 = class TasksService {
                 progressUpdate: dto.progressUpdate?.trim() || null,
             },
         });
+        if (task.createdById !== userId) {
+            const actor = await this.prisma.employee.findUnique({
+                where: { id: userId },
+                select: { fullName: true },
+            });
+            const actorName = actor?.fullName || 'An employee';
+            const statusLabel = dto.status
+                .toLowerCase()
+                .split('_')
+                .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+                .join(' ');
+            const note = dto.progressUpdate?.trim();
+            const snippet = note ? `: ${note.length > 80 ? `${note.slice(0, 77)}...` : note}` : '';
+            await this.notifications.notifyUser({
+                userId: task.createdById,
+                title: `Task Updated: ${updatedTask.taskNumber}`,
+                body: `${actorName} marked "${updatedTask.title}" as ${statusLabel}${snippet}`,
+                type: 'TASK',
+                entityId: updatedTask.id,
+                data: { event: 'TASK_UPDATED' },
+            });
+        }
         return fullTask;
     }
     async getHistory(id) {
@@ -385,6 +423,12 @@ let TasksService = TasksService_1 = class TasksService {
         });
     }
     async addComment(taskId, authorId, content) {
+        const task = await this.prisma.task.findUnique({
+            where: { id: taskId },
+            select: { id: true, taskNumber: true, title: true, createdById: true, assigneeId: true },
+        });
+        if (!task)
+            throw new common_1.NotFoundException('Task not found');
         const comment = await this.prisma.taskComment.create({
             data: { taskId, authorId, content },
             include: { author: { select: { id: true, fullName: true } } },
@@ -396,6 +440,25 @@ let TasksService = TasksService_1 = class TasksService {
             entityId: comment.id,
             after: comment,
         });
+        const authorName = comment.author?.fullName || 'Someone';
+        const snippet = content.length > 80 ? `${content.slice(0, 77)}...` : content;
+        const recipients = new Set();
+        if (task.createdById && task.createdById !== authorId) {
+            recipients.add(task.createdById);
+        }
+        if (task.assigneeId && task.assigneeId !== authorId) {
+            recipients.add(task.assigneeId);
+        }
+        for (const recipientId of recipients) {
+            await this.notifications.notifyUser({
+                userId: recipientId,
+                title: `New Comment on ${task.taskNumber}`,
+                body: `${authorName}: ${snippet}`,
+                type: 'TASK',
+                entityId: task.id,
+                data: { event: 'TASK_COMMENTED' },
+            });
+        }
         return comment;
     }
     async checkOverdueTasks() {
@@ -414,6 +477,7 @@ let TasksService = TasksService_1 = class TasksService {
                     body: `"${t.title}" is past its due date.`,
                     type: 'TASK',
                     entityId: t.id,
+                    data: { event: 'TASK_OVERDUE' },
                 });
             }
         }

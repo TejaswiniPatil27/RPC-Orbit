@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Post, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Post, Req, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Request } from 'express';
 import { AuthService } from './auth.service';
@@ -35,5 +35,12 @@ export class AuthController {
   @Post('fcm-token')
   registerFcmToken(@CurrentUser() user: AuthUser, @Body() dto: RegisterFcmTokenDto) {
     return this.authService.registerFcmToken(user.id, dto.fcmToken);
+  }
+
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard)
+  @Delete('fcm-token')
+  unregisterFcmToken(@CurrentUser() user: AuthUser, @Body() dto: RegisterFcmTokenDto) {
+    return this.authService.unregisterFcmToken(user.id, dto.fcmToken);
   }
 }

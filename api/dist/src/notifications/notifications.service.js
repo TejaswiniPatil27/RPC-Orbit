@@ -56,24 +56,73 @@ let NotificationsService = NotificationsService_1 = class NotificationsService {
             await this.sendPush(user.fcmTokens, params.title, params.body, {
                 type: params.type,
                 entityId: params.entityId || '',
-            });
+                ...(params.data || {}),
+            }, params.userId);
         }
         return notification;
     }
-    async sendPush(tokens, title, body, data) {
+    async sendPush(tokens, title, body, data, ownerUserId) {
+        if (!tokens.length)
+            return;
         if (!this.firebaseInitialized) {
             this.logger.debug(`[FCM Mock] To ${tokens.length} device(s): ${title} - ${body}`);
             return;
         }
         try {
-            await admin.messaging().sendEachForMulticast({
+            const response = await admin.messaging().sendEachForMulticast({
                 tokens,
                 notification: { title, body },
                 data,
+                android: {
+                    priority: 'high',
+                    notification: {
+                        channelId: 'tasks',
+                        sound: 'default',
+                    },
+                },
+                apns: {
+                    payload: {
+                        aps: {
+                            sound: 'default',
+                        },
+                    },
+                },
             });
+            const invalidTokens = [];
+            response.responses.forEach((res, idx) => {
+                if (!res.success) {
+                    const code = res.error?.code;
+                    if (code === 'messaging/registration-token-not-registered' ||
+                        code === 'messaging/invalid-registration-token') {
+                        invalidTokens.push(tokens[idx]);
+                    }
+                }
+            });
+            if (invalidTokens.length && ownerUserId) {
+                await this.pruneInvalidTokens(ownerUserId, invalidTokens);
+            }
         }
         catch (error) {
             this.logger.error('Failed to send FCM push notification', error);
+        }
+    }
+    async pruneInvalidTokens(userId, invalidTokens) {
+        try {
+            const user = await this.prisma.employee.findUnique({
+                where: { id: userId },
+                select: { fcmTokens: true },
+            });
+            if (!user?.fcmTokens?.length)
+                return;
+            const cleaned = user.fcmTokens.filter((t) => !invalidTokens.includes(t));
+            await this.prisma.employee.update({
+                where: { id: userId },
+                data: { fcmTokens: cleaned },
+            });
+            this.logger.log(`Pruned ${invalidTokens.length} invalid FCM token(s) for user ${userId}`);
+        }
+        catch (error) {
+            this.logger.error('Failed to prune invalid FCM tokens', error);
         }
     }
     async getMyNotifications(userId) {

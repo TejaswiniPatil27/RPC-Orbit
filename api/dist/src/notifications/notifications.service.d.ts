@@ -12,6 +12,7 @@ export declare class NotificationsService {
         body: string;
         type: string;
         entityId?: string;
+        data?: Record<string, string>;
     }): Promise<{
         id: string;
         createdAt: Date;
@@ -22,7 +23,8 @@ export declare class NotificationsService {
         isRead: boolean;
         userId: string;
     }>;
-    sendPush(tokens: string[], title: string, body: string, data?: Record<string, string>): Promise<void>;
+    sendPush(tokens: string[], title: string, body: string, data?: Record<string, string>, ownerUserId?: string): Promise<void>;
+    private pruneInvalidTokens;
     getMyNotifications(userId: string): Promise<{
         id: string;
         createdAt: Date;

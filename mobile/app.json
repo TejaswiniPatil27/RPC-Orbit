@@ -15,9 +15,11 @@
     },
     "android": {
       "package": "com.rpcorbit.app",
+      "googleServicesFile": "./android/app/google-services.json",
       "permissions": [
         "ACCESS_FINE_LOCATION",
-        "ACCESS_COARSE_LOCATION"
+        "ACCESS_COARSE_LOCATION",
+        "POST_NOTIFICATIONS"
       ]
     },
     "plugins": [
@@ -27,7 +29,9 @@
           "locationWhenInUsePermission": "Allow RPC Orbit to access your location for attendance punch-in and punch-out."
         }
       ],
-      "expo-asset"
+      "expo-asset",
+      "@react-native-firebase/app",
+      "@react-native-firebase/messaging"
     ]
   }
 }

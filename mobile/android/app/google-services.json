@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "361475407532",
+    "project_id": "rpc-orbit",
+    "storage_bucket": "rpc-orbit.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:361475407532:android:e6784c88ac48f608a46909",
+        "android_client_info": {
+          "package_name": "com.rpcorbit.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAq2CpWHB6IjvqYgl86y3GpirMrN3AIuzY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

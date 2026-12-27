@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { unregisterFcmTokenFromBackend } from '../services/notifications';
 
 export interface MobileUser {
   id: string;
@@ -50,6 +51,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const logout = async () => {
+    await unregisterFcmTokenFromBackend();
     await AsyncStorage.removeItem('rpc_orbit_token');
     await AsyncStorage.removeItem('rpc_orbit_user');
     setToken(null);

@@ -65,4 +65,7 @@ export declare class AuthController {
     registerFcmToken(user: AuthUser, dto: RegisterFcmTokenDto): Promise<{
         registered: boolean;
     }>;
+    unregisterFcmToken(user: AuthUser, dto: RegisterFcmTokenDto): Promise<{
+        removed: boolean;
+    }>;
 }

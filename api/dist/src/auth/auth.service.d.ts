@@ -28,6 +28,9 @@ export declare class AuthService {
     registerFcmToken(userId: string, fcmToken: string): Promise<{
         registered: boolean;
     }>;
+    unregisterFcmToken(userId: string, fcmToken: string): Promise<{
+        removed: boolean;
+    }>;
     getMe(userId: string): Promise<{
         id: string;
         department: {

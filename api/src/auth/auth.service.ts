@@ -121,6 +121,20 @@ export class AuthService {
     return { registered: true };
   }
 
+  async unregisterFcmToken(userId: string, fcmToken: string) {
+    const user = await this.prisma.employee.findUnique({
+      where: { id: userId },
+      select: { fcmTokens: true },
+    });
+    if (user && user.fcmTokens.includes(fcmToken)) {
+      await this.prisma.employee.update({
+        where: { id: userId },
+        data: { fcmTokens: user.fcmTokens.filter((t) => t !== fcmToken) },
+      });
+    }
+    return { removed: true };
+  }
+
   async getMe(userId: string) {
     return this.prisma.employee.findUnique({
       where: { id: userId },

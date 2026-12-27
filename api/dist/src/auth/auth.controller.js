@@ -36,6 +36,9 @@ let AuthController = class AuthController {
     registerFcmToken(user, dto) {
         return this.authService.registerFcmToken(user.id, dto.fcmToken);
     }
+    unregisterFcmToken(user, dto) {
+        return this.authService.unregisterFcmToken(user.id, dto.fcmToken);
+    }
 };
 exports.AuthController = AuthController;
 __decorate([
@@ -75,6 +78,16 @@ __decorate([
     __metadata("design:paramtypes", [Object, login_dto_1.RegisterFcmTokenDto]),
     __metadata("design:returntype", void 0)
 ], AuthController.prototype, "registerFcmToken", null);
+__decorate([
+    (0, swagger_1.ApiBearerAuth)(),
+    (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard),
+    (0, common_1.Delete)('fcm-token'),
+    __param(0, (0, current_user_decorator_1.CurrentUser)()),
+    __param(1, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, login_dto_1.RegisterFcmTokenDto]),
+    __metadata("design:returntype", void 0)
+], AuthController.prototype, "unregisterFcmToken", null);
 exports.AuthController = AuthController = __decorate([
     (0, swagger_1.ApiTags)('Auth'),
     (0, common_1.Controller)('auth'),
