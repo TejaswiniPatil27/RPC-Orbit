@@ -2,7 +2,7 @@ import { Body, Controller, Get, Param, Patch, Post, Query, UseGuards } from '@ne
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { EmploymentStatus, UserRole } from '@prisma/client';
 import { EmployeesService } from './employees.service';
-import { CreateEmployeeDto, UpdateEmployeeDto, ExitEmployeeDto } from './dto/employee.dto';
+import { SaveEmployeeDto, UpdateEmployeeDto, ExitEmployeeDto } from './dto/employee.dto';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
@@ -17,8 +17,8 @@ export class EmployeesController {
 
   @Post()
   @Roles(UserRole.SUPER_ADMIN, UserRole.ADMIN_HR, UserRole.MANAGEMENT)
-  create(@Body() dto: CreateEmployeeDto, @CurrentUser() user: AuthUser) {
-    return this.employeesService.create(dto, user.id);
+  save(@Body() dto: SaveEmployeeDto, @CurrentUser() user: AuthUser) {
+    return this.employeesService.saveEmployee(dto, user.id);
   }
 
   @Get()

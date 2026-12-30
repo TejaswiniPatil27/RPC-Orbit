@@ -1,11 +1,11 @@
 import { EmploymentStatus } from '@prisma/client';
 import { EmployeesService } from './employees.service';
-import { CreateEmployeeDto, UpdateEmployeeDto, ExitEmployeeDto } from './dto/employee.dto';
+import { SaveEmployeeDto, UpdateEmployeeDto, ExitEmployeeDto } from './dto/employee.dto';
 import { AuthUser } from '../common/decorators/current-user.decorator';
 export declare class EmployeesController {
     private readonly employeesService;
     constructor(employeesService: EmployeesService);
-    create(dto: CreateEmployeeDto, user: AuthUser): Promise<{
+    save(dto: SaveEmployeeDto, user: AuthUser): Promise<{
         department: {
             id: string;
             name: string;
@@ -21,7 +21,6 @@ export declare class EmployeesController {
             createdAt: Date;
             updatedAt: Date;
         } | null;
-    } & {
         id: string;
         createdAt: Date;
         updatedAt: Date;
@@ -29,7 +28,6 @@ export declare class EmployeesController {
         employeeCode: string;
         loginEmail: string;
         fullName: string;
-        passwordHash: string;
         mustChangePassword: boolean;
         passwordChangedAt: Date | null;
         role: import(".prisma/client").$Enums.UserRole;

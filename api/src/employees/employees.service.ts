@@ -1,9 +1,9 @@
-import { Injectable, ConflictException, NotFoundException } from '@nestjs/common';
+import { Injectable, BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
 import * as bcrypt from 'bcryptjs';
 import { EmploymentStatus, MailboxStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
-import { CreateEmployeeDto, UpdateEmployeeDto, ExitEmployeeDto } from './dto/employee.dto';
+import { CreateEmployeeDto, SaveEmployeeDto, UpdateEmployeeDto, ExitEmployeeDto } from './dto/employee.dto';
 
 @Injectable()
 export class EmployeesService {
@@ -15,14 +15,88 @@ export class EmployeesService {
   private async generateNextEmployeeCode(): Promise<string> {
     const employees = await this.prisma.employee.findMany({
       select: { employeeCode: true },
-      orderBy: { employeeCode: 'desc' },
-      take: 1,
+      where: { employeeCode: { startsWith: 'EMP-' } },
     });
-    if (!employees.length) return 'EMP-001';
-    const last = employees[0].employeeCode;
-    const num = parseInt(last.replace('EMP-', ''), 10);
-    const nextNum = Number.isNaN(num) ? 1 : num + 1;
+
+    const maxNum = employees.reduce((max, emp) => {
+      const match = /^EMP-(\d+)$/.exec(emp.employeeCode);
+      if (!match) return max;
+      const num = parseInt(match[1], 10);
+      return Number.isNaN(num) ? max : Math.max(max, num);
+    }, 0);
+
+    const nextNum = Math.max(1, maxNum + 1);
     return `EMP-${String(nextNum).padStart(3, '0')}`;
+  }
+
+  private normalizeNullableString(value?: string | null): string | null | undefined {
+    if (value === undefined) return undefined;
+    if (value === null) return null;
+    const trimmed = value.trim();
+    return trimmed === '' ? null : trimmed;
+  }
+
+  private sanitizeAuditSnapshot(emp: Record<string, any>) {
+    const {
+      passwordHash,
+      department,
+      designation,
+      reportingManager,
+      currentRoleEmails,
+      ...plain
+    } = emp;
+    return plain;
+  }
+
+  async saveEmployee(dto: SaveEmployeeDto, actorId: string) {
+    if (dto.id) {
+      return this.update(dto.id, {
+        fullName: dto.fullName,
+        role: dto.role,
+        departmentId: dto.departmentId,
+        designationId: dto.designationId,
+        joiningDate: dto.joiningDate,
+        employmentType: dto.employmentType,
+        mobileNumber: dto.mobileNumber,
+        personalEmail: dto.personalEmail,
+        reportingManagerId: dto.reportingManagerId,
+        address: dto.address,
+        shiftStartTime: dto.shiftStartTime,
+        shiftEndTime: dto.shiftEndTime,
+        graceMinutes: dto.graceMinutes,
+        isFlexibleShift: dto.isFlexibleShift,
+        isWfhDefault: dto.isWfhDefault,
+        customWeeklyOffDays: dto.customWeeklyOffDays,
+        remarks: dto.remarks,
+      }, actorId);
+    }
+
+    if (!dto.fullName?.trim()) {
+      throw new BadRequestException('Full name is required to create an employee');
+    }
+    if (!dto.loginEmail?.trim()) {
+      throw new BadRequestException('Login email is required to create an employee');
+    }
+    if (!dto.joiningDate) {
+      throw new BadRequestException('Joining date is required to create an employee');
+    }
+
+    return this.create(
+      {
+        ...dto,
+        fullName: dto.fullName.trim(),
+        loginEmail: dto.loginEmail.trim(),
+        joiningDate: dto.joiningDate,
+        departmentId: this.normalizeNullableString(dto.departmentId) ?? undefined,
+        designationId: this.normalizeNullableString(dto.designationId) ?? undefined,
+        reportingManagerId: this.normalizeNullableString(dto.reportingManagerId) ?? undefined,
+        mobileNumber: this.normalizeNullableString(dto.mobileNumber) ?? undefined,
+        personalEmail: this.normalizeNullableString(dto.personalEmail) ?? undefined,
+        address: this.normalizeNullableString(dto.address) ?? undefined,
+        remarks: this.normalizeNullableString(dto.remarks) ?? undefined,
+      },
+      actorId,
+    );
   }
 
   async create(dto: CreateEmployeeDto, actorId: string) {
@@ -43,21 +117,21 @@ export class EmployeesService {
         passwordHash,
         mustChangePassword: true,
         role: dto.role,
-        departmentId: dto.departmentId,
-        designationId: dto.designationId,
+        departmentId: this.normalizeNullableString(dto.departmentId) ?? null,
+        designationId: this.normalizeNullableString(dto.designationId) ?? null,
         joiningDate: new Date(dto.joiningDate),
         employmentType: dto.employmentType,
-        mobileNumber: dto.mobileNumber,
-        personalEmail: dto.personalEmail,
-        reportingManagerId: dto.reportingManagerId,
-        address: dto.address,
+        mobileNumber: this.normalizeNullableString(dto.mobileNumber) ?? null,
+        personalEmail: this.normalizeNullableString(dto.personalEmail) ?? null,
+        reportingManagerId: this.normalizeNullableString(dto.reportingManagerId) ?? null,
+        address: this.normalizeNullableString(dto.address) ?? null,
         shiftStartTime: dto.shiftStartTime || '10:00',
         shiftEndTime: dto.shiftEndTime || '18:30',
         graceMinutes: dto.graceMinutes ?? 15,
         isFlexibleShift: dto.isFlexibleShift ?? false,
         isWfhDefault: dto.isWfhDefault ?? false,
         customWeeklyOffDays: dto.customWeeklyOffDays || [],
-        remarks: dto.remarks,
+        remarks: this.normalizeNullableString(dto.remarks) ?? null,
       },
       include: { department: true, designation: true },
     });
@@ -70,7 +144,8 @@ export class EmployeesService {
       after: { employeeCode: employee.employeeCode, fullName: employee.fullName, loginEmail: employee.loginEmail },
     });
 
-    return employee;
+    const { passwordHash: _ph, ...safe } = employee;
+    return safe;
   }
 
   async findAll(filters: {
@@ -132,9 +207,29 @@ export class EmployeesService {
 
   async update(id: string, dto: UpdateEmployeeDto, actorId: string) {
     const before = await this.findOne(id);
+    const data: Record<string, any> = {};
+
+    if (dto.fullName !== undefined) data.fullName = dto.fullName.trim();
+    if (dto.role !== undefined) data.role = dto.role;
+    if (dto.departmentId !== undefined) data.departmentId = this.normalizeNullableString(dto.departmentId);
+    if (dto.designationId !== undefined) data.designationId = this.normalizeNullableString(dto.designationId);
+    if (dto.joiningDate !== undefined) data.joiningDate = new Date(dto.joiningDate);
+    if (dto.employmentType !== undefined) data.employmentType = dto.employmentType;
+    if (dto.mobileNumber !== undefined) data.mobileNumber = this.normalizeNullableString(dto.mobileNumber);
+    if (dto.personalEmail !== undefined) data.personalEmail = this.normalizeNullableString(dto.personalEmail);
+    if (dto.reportingManagerId !== undefined) data.reportingManagerId = this.normalizeNullableString(dto.reportingManagerId);
+    if (dto.address !== undefined) data.address = this.normalizeNullableString(dto.address);
+    if (dto.shiftStartTime !== undefined) data.shiftStartTime = dto.shiftStartTime;
+    if (dto.shiftEndTime !== undefined) data.shiftEndTime = dto.shiftEndTime;
+    if (dto.graceMinutes !== undefined) data.graceMinutes = dto.graceMinutes;
+    if (dto.isFlexibleShift !== undefined) data.isFlexibleShift = dto.isFlexibleShift;
+    if (dto.isWfhDefault !== undefined) data.isWfhDefault = dto.isWfhDefault;
+    if (dto.customWeeklyOffDays !== undefined) data.customWeeklyOffDays = dto.customWeeklyOffDays;
+    if (dto.remarks !== undefined) data.remarks = this.normalizeNullableString(dto.remarks);
+
     const updated = await this.prisma.employee.update({
       where: { id },
-      data: dto,
+      data,
       include: { department: true, designation: true },
     });
 
@@ -143,8 +238,8 @@ export class EmployeesService {
       action: 'UPDATE',
       entityType: 'Employee',
       entityId: id,
-      before,
-      after: dto,
+      before: this.sanitizeAuditSnapshot(before),
+      after: data,
     });
 
     const { passwordHash, ...safe } = updated;

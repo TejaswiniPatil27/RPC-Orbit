@@ -27,8 +27,8 @@ let EmployeesController = class EmployeesController {
     constructor(employeesService) {
         this.employeesService = employeesService;
     }
-    create(dto, user) {
-        return this.employeesService.create(dto, user.id);
+    save(dto, user) {
+        return this.employeesService.saveEmployee(dto, user.id);
     }
     findAll(search, departmentId, status) {
         return this.employeesService.findAll({ search, departmentId, status });
@@ -50,9 +50,9 @@ __decorate([
     __param(0, (0, common_1.Body)()),
     __param(1, (0, current_user_decorator_1.CurrentUser)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [employee_dto_1.CreateEmployeeDto, Object]),
+    __metadata("design:paramtypes", [employee_dto_1.SaveEmployeeDto, Object]),
     __metadata("design:returntype", void 0)
-], EmployeesController.prototype, "create", null);
+], EmployeesController.prototype, "save", null);
 __decorate([
     (0, common_1.Get)(),
     (0, roles_decorator_1.Roles)(client_1.UserRole.SUPER_ADMIN, client_1.UserRole.ADMIN_HR, client_1.UserRole.MANAGEMENT, client_1.UserRole.ACCOUNTS, client_1.UserRole.LEGAL, client_1.UserRole.COMPLIANCE),

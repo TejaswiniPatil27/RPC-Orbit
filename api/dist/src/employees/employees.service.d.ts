@@ -1,12 +1,64 @@
 import { EmploymentStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
-import { CreateEmployeeDto, UpdateEmployeeDto, ExitEmployeeDto } from './dto/employee.dto';
+import { CreateEmployeeDto, SaveEmployeeDto, UpdateEmployeeDto, ExitEmployeeDto } from './dto/employee.dto';
 export declare class EmployeesService {
     private readonly prisma;
     private readonly audit;
     constructor(prisma: PrismaService, audit: AuditService);
     private generateNextEmployeeCode;
+    private normalizeNullableString;
+    private sanitizeAuditSnapshot;
+    saveEmployee(dto: SaveEmployeeDto, actorId: string): Promise<{
+        department: {
+            id: string;
+            name: string;
+            description: string | null;
+            isActive: boolean;
+            createdAt: Date;
+            updatedAt: Date;
+        } | null;
+        designation: {
+            id: string;
+            name: string;
+            isActive: boolean;
+            createdAt: Date;
+            updatedAt: Date;
+        } | null;
+        id: string;
+        createdAt: Date;
+        updatedAt: Date;
+        address: string | null;
+        employeeCode: string;
+        loginEmail: string;
+        fullName: string;
+        mustChangePassword: boolean;
+        passwordChangedAt: Date | null;
+        role: import(".prisma/client").$Enums.UserRole;
+        departmentId: string | null;
+        designationId: string | null;
+        joiningDate: Date;
+        employmentType: import(".prisma/client").$Enums.EmploymentType;
+        employmentStatus: import(".prisma/client").$Enums.EmploymentStatus;
+        exitDate: Date | null;
+        noticePeriodDays: number | null;
+        exitReason: string | null;
+        mobileNumber: string | null;
+        personalEmail: string | null;
+        reportingManagerId: string | null;
+        profilePhotoS3Key: string | null;
+        remarks: string | null;
+        shiftStartTime: string;
+        shiftEndTime: string;
+        graceMinutes: number;
+        isFlexibleShift: boolean;
+        isWfhDefault: boolean;
+        customWeeklyOffDays: number[];
+        isLoginEnabled: boolean;
+        individualEmailStatus: import(".prisma/client").$Enums.MailboxStatus;
+        fcmTokens: string[];
+        lastActiveAt: Date | null;
+    }>;
     create(dto: CreateEmployeeDto, actorId: string): Promise<{
         department: {
             id: string;
@@ -23,7 +75,6 @@ export declare class EmployeesService {
             createdAt: Date;
             updatedAt: Date;
         } | null;
-    } & {
         id: string;
         createdAt: Date;
         updatedAt: Date;
@@ -31,7 +82,6 @@ export declare class EmployeesService {
         employeeCode: string;
         loginEmail: string;
         fullName: string;
-        passwordHash: string;
         mustChangePassword: boolean;
         passwordChangedAt: Date | null;
         role: import(".prisma/client").$Enums.UserRole;
