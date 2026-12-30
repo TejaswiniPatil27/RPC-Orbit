@@ -1,0 +1,228 @@
+import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Lock, Eye, EyeOff, ArrowRight, LogOut } from 'lucide-react';
+import { api } from '../api/client';
+import { useAuth } from '../context/AuthContext';
+
+export const SetPasswordPage: React.FC = () => {
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+  const { user, setSession, logout } = useAuth();
+  const navigate = useNavigate();
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+
+    if (newPassword.length < 6) {
+      setError('Password must be at least 6 characters long');
+      return;
+    }
+
+    if (newPassword !== confirmPassword) {
+      setError('New password and confirm password do not match');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const { data } = await api.post('/auth/set-password', {
+        newPassword,
+        confirmPassword,
+      });
+      setSession(data.accessToken, data.user);
+      navigate('/', { replace: true });
+    } catch (err: any) {
+      const msg = err.response?.data?.message;
+      setError(Array.isArray(msg) ? msg.join(', ') : msg || 'Failed to set password');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleLogout = () => {
+    logout();
+    navigate('/login', { replace: true });
+  };
+
+  return (
+    <div className="min-h-screen w-full flex bg-[#F8FAFC] relative overflow-hidden">
+      {/* Left Brand Panel */}
+      <div className="hidden lg:flex lg:w-[54%] relative bg-gradient-to-br from-rpc-blue via-rpc-navy to-[#07264D] items-center justify-center overflow-hidden">
+        <svg
+          className="absolute top-8 left-8 w-24 h-20 text-white/30 pointer-events-none"
+          viewBox="0 0 100 80"
+          fill="currentColor"
+          aria-hidden="true"
+        >
+          {[0, 1, 2, 3].map((row) =>
+            [0, 1, 2, 3, 4].map((col) => (
+              <circle key={`tl-${row}-${col}`} cx={10 + col * 20} cy={10 + row * 20} r="2.6" />
+            )),
+          )}
+        </svg>
+
+        <svg
+          className="absolute bottom-6 left-8 w-24 h-10 text-white/25 pointer-events-none"
+          viewBox="0 0 100 40"
+          fill="currentColor"
+          aria-hidden="true"
+        >
+          {[0, 1].map((row) =>
+            [0, 1, 2, 3, 4].map((col) => (
+              <circle key={`bl-${row}-${col}`} cx={10 + col * 20} cy={10 + row * 20} r="2.6" />
+            )),
+          )}
+        </svg>
+
+        <div
+          className="absolute -top-24 -left-24 w-96 h-96 rounded-full bg-rpc-blue/30 blur-3xl pointer-events-none"
+          aria-hidden="true"
+        />
+
+        <div className="relative z-10 flex flex-col items-center text-center px-10 pr-24">
+          <div className="w-48 h-48 rounded-[2.25rem] bg-white shadow-[0_24px_50px_-12px_rgba(4,20,45,0.45)] flex items-center justify-center p-2.5 mb-7">
+            <img
+              src="/RPCLogo.jpg"
+              alt="RPC Orbit Logo"
+              className="w-full h-full object-contain rounded-2xl"
+            />
+          </div>
+          <h1 className="text-4xl font-bold text-white tracking-tight">RPC Orbit</h1>
+          <p className="text-sm text-blue-100/90 mt-2">
+            R P Consultants & Services — Admin Panel
+          </p>
+        </div>
+
+        <svg
+          className="absolute top-0 right-[-1px] h-full w-40 xl:w-48 pointer-events-none"
+          viewBox="0 0 160 800"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
+          <path
+            d="M40,0 C110,160 155,340 120,520 C95,645 45,730 10,800 L160,800 L160,0 Z"
+            fill="#1E6FD9"
+            fillOpacity="0.45"
+          />
+          <path
+            d="M78,0 C142,165 162,350 128,530 C105,650 68,735 42,800 L160,800 L160,0 Z"
+            fill="#F8FAFC"
+          />
+        </svg>
+      </div>
+
+      {/* Right Form Panel */}
+      <div className="flex-1 flex flex-col items-center justify-center p-6 sm:p-10 bg-[#F8FAFC]">
+        <div className="flex lg:hidden flex-col items-center mb-6 text-center">
+          <div className="w-28 h-28 rounded-2xl bg-white shadow-md flex items-center justify-center p-1.5 mb-3 border border-slate-100">
+            <img
+              src="/RPCLogo.jpg"
+              alt="RPC Orbit Logo"
+              className="w-full h-full object-contain rounded-xl"
+            />
+          </div>
+          <h1 className="text-2xl font-bold text-rpc-navy">RPC Orbit</h1>
+          <p className="text-xs text-slate-500 mt-1">
+            R P Consultants & Services — Admin Panel
+          </p>
+        </div>
+
+        <div className="w-full max-w-md bg-white rounded-3xl shadow-[0_20px_50px_-15px_rgba(11,59,117,0.12)] border border-slate-100 p-8 sm:p-10">
+          <div className="mb-7">
+            <h2 className="text-3xl font-bold text-slate-900 tracking-tight">Set Password</h2>
+            <p className="text-sm text-slate-500 mt-1.5">
+              Hi {user?.fullName || 'there'}, please set a new password before continuing.
+            </p>
+          </div>
+
+          {error && (
+            <div className="mb-5 p-3 rounded-xl bg-red-50 text-red-700 text-sm border border-red-200">
+              {error}
+            </div>
+          )}
+
+          <form onSubmit={handleSubmit} className="space-y-5">
+            <div>
+              <label className="block text-sm font-semibold text-slate-700 mb-2">
+                New Password
+              </label>
+              <div className="relative">
+                <Lock className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type={showNewPassword ? 'text' : 'password'}
+                  required
+                  minLength={6}
+                  placeholder="Enter new password"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  className="w-full pl-11 pr-11 py-3 rounded-full border border-slate-200 bg-slate-50/50 text-slate-800 placeholder:text-slate-400 focus:bg-white focus:border-rpc-blue focus:ring-2 focus:ring-rpc-blue/20 focus:outline-none text-sm transition"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowNewPassword((prev) => !prev)}
+                  aria-label={showNewPassword ? 'Hide password' : 'Show password'}
+                  className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-rpc-navy transition"
+                >
+                  {showNewPassword ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-sm font-semibold text-slate-700 mb-2">
+                Confirm Password
+              </label>
+              <div className="relative">
+                <Lock className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type={showConfirmPassword ? 'text' : 'password'}
+                  required
+                  minLength={6}
+                  placeholder="Re-enter new password"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  className="w-full pl-11 pr-11 py-3 rounded-full border border-slate-200 bg-slate-50/50 text-slate-800 placeholder:text-slate-400 focus:bg-white focus:border-rpc-blue focus:ring-2 focus:ring-rpc-blue/20 focus:outline-none text-sm transition"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowConfirmPassword((prev) => !prev)}
+                  aria-label={showConfirmPassword ? 'Hide password' : 'Show password'}
+                  className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-rpc-navy transition"
+                >
+                  {showConfirmPassword ? (
+                    <Eye className="w-4 h-4" />
+                  ) : (
+                    <EyeOff className="w-4 h-4" />
+                  )}
+                </button>
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full mt-2 py-3.5 px-6 bg-rpc-navy hover:bg-rpc-blue text-white font-semibold rounded-full shadow-[0_12px_24px_-6px_rgba(11,59,117,0.45)] transition flex items-center justify-center gap-2 disabled:opacity-60"
+            >
+              <span>{loading ? 'Saving...' : 'Save Password & Continue'}</span>
+              {!loading && <ArrowRight className="w-4 h-4" />}
+            </button>
+          </form>
+
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="w-full mt-4 py-2.5 px-4 text-sm font-medium text-slate-600 hover:text-red-600 hover:bg-red-50 rounded-full transition flex items-center justify-center gap-2"
+          >
+            <LogOut className="w-4 h-4" />
+            Sign Out
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};

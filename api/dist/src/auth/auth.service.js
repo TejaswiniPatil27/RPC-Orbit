@@ -64,6 +64,7 @@ let AuthService = class AuthService {
             fullName: user.fullName,
             role: user.role,
             departmentId: user.departmentId,
+            mustChangePassword: user.mustChangePassword,
         };
         await this.auditService.log({
             actorId: user.id,
@@ -85,6 +86,67 @@ let AuthService = class AuthService {
                 shiftStartTime: user.shiftStartTime,
                 shiftEndTime: user.shiftEndTime,
                 isWfhDefault: user.isWfhDefault,
+                mustChangePassword: user.mustChangePassword,
+            },
+        };
+    }
+    async setPassword(userId, dto) {
+        const user = await this.prisma.employee.findUnique({
+            where: { id: userId },
+            include: { department: true, designation: true },
+        });
+        if (!user)
+            throw new common_1.UnauthorizedException();
+        if (!user.mustChangePassword) {
+            throw new common_1.BadRequestException('Password is already set. Please use Change Password instead.');
+        }
+        if (dto.newPassword !== dto.confirmPassword) {
+            throw new common_1.BadRequestException('New password and confirm password do not match');
+        }
+        const sameAsCurrent = await bcrypt.compare(dto.newPassword, user.passwordHash);
+        if (sameAsCurrent) {
+            throw new common_1.BadRequestException('New password must be different from your default password');
+        }
+        const newHash = await bcrypt.hash(dto.newPassword, 10);
+        const updatedUser = await this.prisma.employee.update({
+            where: { id: userId },
+            data: {
+                passwordHash: newHash,
+                mustChangePassword: false,
+                passwordChangedAt: new Date(),
+            },
+            include: { department: true, designation: true },
+        });
+        await this.auditService.log({
+            actorId: userId,
+            action: 'SET_PASSWORD',
+            entityType: 'Employee',
+            entityId: userId,
+        });
+        const payload = {
+            sub: updatedUser.id,
+            employeeCode: updatedUser.employeeCode,
+            loginEmail: updatedUser.loginEmail,
+            fullName: updatedUser.fullName,
+            role: updatedUser.role,
+            departmentId: updatedUser.departmentId,
+            mustChangePassword: false,
+        };
+        return {
+            message: 'Password set successfully',
+            accessToken: this.jwtService.sign(payload),
+            user: {
+                id: updatedUser.id,
+                employeeCode: updatedUser.employeeCode,
+                fullName: updatedUser.fullName,
+                loginEmail: updatedUser.loginEmail,
+                role: updatedUser.role,
+                department: updatedUser.department?.name,
+                designation: updatedUser.designation?.name,
+                shiftStartTime: updatedUser.shiftStartTime,
+                shiftEndTime: updatedUser.shiftEndTime,
+                isWfhDefault: updatedUser.isWfhDefault,
+                mustChangePassword: false,
             },
         };
     }
@@ -95,10 +157,20 @@ let AuthService = class AuthService {
         const valid = await bcrypt.compare(dto.currentPassword, user.passwordHash);
         if (!valid)
             throw new common_1.UnauthorizedException('Current password is incorrect');
+        if (dto.confirmPassword !== undefined && dto.newPassword !== dto.confirmPassword) {
+            throw new common_1.BadRequestException('New password and confirm password do not match');
+        }
+        if (dto.newPassword === dto.currentPassword) {
+            throw new common_1.BadRequestException('New password must be different from your current password');
+        }
         const newHash = await bcrypt.hash(dto.newPassword, 10);
         await this.prisma.employee.update({
             where: { id: userId },
-            data: { passwordHash: newHash },
+            data: {
+                passwordHash: newHash,
+                mustChangePassword: false,
+                passwordChangedAt: new Date(),
+            },
         });
         await this.auditService.log({
             actorId: userId,
@@ -155,6 +227,8 @@ let AuthService = class AuthService {
                 graceMinutes: true,
                 isFlexibleShift: true,
                 isWfhDefault: true,
+                mustChangePassword: true,
+                passwordChangedAt: true,
                 department: true,
                 designation: true,
                 currentRoleEmails: { select: { id: true, email: true, status: true } },

@@ -17,6 +17,18 @@ export class LoginDto {
   fcmToken?: string;
 }
 
+export class SetPasswordDto {
+  @ApiProperty({ example: 'NewStrongPass@2026' })
+  @IsString()
+  @MinLength(6)
+  newPassword: string;
+
+  @ApiProperty({ example: 'NewStrongPass@2026' })
+  @IsString()
+  @MinLength(6)
+  confirmPassword: string;
+}
+
 export class ChangePasswordDto {
   @ApiProperty()
   @IsString()
@@ -26,6 +38,12 @@ export class ChangePasswordDto {
   @IsString()
   @MinLength(6)
   newPassword: string;
+
+  @ApiProperty({ required: false })
+  @IsOptional()
+  @IsString()
+  @MinLength(6)
+  confirmPassword?: string;
 }
 
 export class RegisterFcmTokenDto {

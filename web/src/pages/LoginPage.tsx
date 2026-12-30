@@ -20,7 +20,7 @@ export const LoginPage: React.FC = () => {
     try {
       const { data } = await api.post('/auth/login', { identifier, password });
       setSession(data.accessToken, data.user);
-      navigate('/');
+      navigate(data.user?.mustChangePassword ? '/set-password' : '/');
     } catch (err: any) {
       setError(err.response?.data?.message || 'Invalid login credentials');
     } finally {

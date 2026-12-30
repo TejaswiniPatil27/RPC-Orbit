@@ -5,6 +5,8 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from './src/context/AuthContext';
 import { LoginScreen } from './src/screens/LoginScreen';
+import { SetPasswordScreen } from './src/screens/SetPasswordScreen';
+import { ChangePasswordScreen } from './src/screens/ChangePasswordScreen';
 import { HomeScreen } from './src/screens/HomeScreen';
 import { AttendanceScreen } from './src/screens/AttendanceScreen';
 import { LeaveScreen } from './src/screens/LeaveScreen';
@@ -76,11 +78,12 @@ const AppStack = () => (
     <Stack.Screen name="Queries" component={QueriesScreen} />
     <Stack.Screen name="RaiseQuery" component={RaiseQueryScreen} />
     <Stack.Screen name="Announcements" component={AnnouncementsScreen} />
+    <Stack.Screen name="ChangePassword" component={ChangePasswordScreen} />
   </Stack.Navigator>
 );
 
 const RootNavigator = () => {
-  const { token, loading } = useAuth();
+  const { token, user, loading } = useAuth();
   const pendingTaskIdRef = useRef<string | null>(null);
 
   const openTask = useCallback((taskId: string) => {
@@ -93,7 +96,7 @@ const RootNavigator = () => {
   }, []);
 
   useEffect(() => {
-    if (!token) return;
+    if (!token || user?.mustChangePassword) return;
 
     registerFcmTokenWithBackend();
     const unsubscribe = subscribeToNotificationEvents(openTask);
@@ -103,10 +106,12 @@ const RootNavigator = () => {
     }
 
     return unsubscribe;
-  }, [token, openTask]);
+  }, [token, user?.mustChangePassword, openTask]);
 
   if (loading) return null;
-  return token ? <AppStack /> : <LoginScreen />;
+  if (!token) return <LoginScreen />;
+  if (user?.mustChangePassword) return <SetPasswordScreen />;
+  return <AppStack />;
 };
 
 export default function App() {

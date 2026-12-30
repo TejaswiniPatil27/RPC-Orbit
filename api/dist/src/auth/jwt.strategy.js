@@ -30,6 +30,7 @@ let JwtStrategy = class JwtStrategy extends (0, passport_1.PassportStrategy)(pas
             fullName: payload.fullName,
             role: payload.role,
             departmentId: payload.departmentId,
+            mustChangePassword: Boolean(payload.mustChangePassword),
         };
     }
 };

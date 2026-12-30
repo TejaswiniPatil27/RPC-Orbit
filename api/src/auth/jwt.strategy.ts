@@ -21,6 +21,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       fullName: payload.fullName,
       role: payload.role,
       departmentId: payload.departmentId,
+      mustChangePassword: Boolean(payload.mustChangePassword),
     };
   }
 }

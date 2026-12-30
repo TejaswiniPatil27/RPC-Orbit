@@ -9,8 +9,12 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.rpcorbit.app",
+      "googleServicesFile": "./ios/RPCOrbit/GoogleService-Info.plist",
       "infoPlist": {
-        "NSLocationWhenInUseUsageDescription": "Allow RPC Orbit to access your location for attendance punch-in and punch-out."
+        "NSLocationWhenInUseUsageDescription": "Allow RPC Orbit to access your location for attendance punch-in and punch-out.",
+        "UIBackgroundModes": [
+          "remote-notification"
+        ]
       }
     },
     "android": {

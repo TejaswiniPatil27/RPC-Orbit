@@ -1,7 +1,7 @@
 import { JwtService } from '@nestjs/jwt';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
-import { LoginDto, ChangePasswordDto } from './dto/login.dto';
+import { LoginDto, SetPasswordDto, ChangePasswordDto } from './dto/login.dto';
 export declare class AuthService {
     private readonly prisma;
     private readonly jwtService;
@@ -20,6 +20,24 @@ export declare class AuthService {
             shiftStartTime: string;
             shiftEndTime: string;
             isWfhDefault: boolean;
+            mustChangePassword: boolean;
+        };
+    }>;
+    setPassword(userId: string, dto: SetPasswordDto): Promise<{
+        message: string;
+        accessToken: string;
+        user: {
+            id: string;
+            employeeCode: string;
+            fullName: string;
+            loginEmail: string;
+            role: import(".prisma/client").$Enums.UserRole;
+            department: string | undefined;
+            designation: string | undefined;
+            shiftStartTime: string;
+            shiftEndTime: string;
+            isWfhDefault: boolean;
+            mustChangePassword: boolean;
         };
     }>;
     changePassword(userId: string, dto: ChangePasswordDto): Promise<{
@@ -52,6 +70,8 @@ export declare class AuthService {
         employeeCode: string;
         loginEmail: string;
         fullName: string;
+        mustChangePassword: boolean;
+        passwordChangedAt: Date | null;
         role: import(".prisma/client").$Enums.UserRole;
         joiningDate: Date;
         employmentType: import(".prisma/client").$Enums.EmploymentType;

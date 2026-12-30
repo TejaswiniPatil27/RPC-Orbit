@@ -8,6 +8,7 @@ export interface UserProfile {
   role: string;
   department?: string;
   designation?: string;
+  mustChangePassword?: boolean;
 }
 
 interface AuthContextType {

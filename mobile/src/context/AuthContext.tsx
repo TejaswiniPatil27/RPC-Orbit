@@ -12,6 +12,7 @@ export interface MobileUser {
   designation?: string;
   shiftStartTime?: string;
   shiftEndTime?: string;
+  mustChangePassword?: boolean;
 }
 
 interface AuthContextType {

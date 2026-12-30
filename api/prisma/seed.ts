@@ -230,6 +230,7 @@ async function main() {
         fullName: e.fullName,
         loginEmail: e.loginEmail,
         passwordHash: defaultPasswordHash,
+        mustChangePassword: true,
         role: e.role,
         departmentId: deptMap[e.department],
         designationId: desigMap[e.designation],

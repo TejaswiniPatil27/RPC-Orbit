@@ -8,6 +8,7 @@ import {
   View,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
+import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../context/AuthContext';
 
@@ -106,6 +107,15 @@ const LogoutIcon: React.FC<{ color?: string }> = ({ color = '#FFFFFF' }) => (
   </View>
 );
 
+const LockIcon: React.FC<{ color?: string }> = ({ color = '#1D4ED8' }) => (
+  <View style={iconStyles.box}>
+    <View style={[iconStyles.lockShackle, { borderColor: color }]} />
+    <View style={[iconStyles.lockBody, { borderColor: color }]}>
+      <View style={[iconStyles.lockDot, { backgroundColor: color }]} />
+    </View>
+  </View>
+);
+
 interface InfoRowProps {
   icon: React.ReactNode;
   label: string;
@@ -132,6 +142,7 @@ const InfoRow: React.FC<InfoRowProps> = ({ icon, label, value, isLast, muted }) 
 
 export const ProfileScreen: React.FC = () => {
   const { user, logout } = useAuth();
+  const navigation = useNavigation<any>();
   const insets = useSafeAreaInsets();
 
   const initials = getInitials(user?.fullName);
@@ -278,6 +289,25 @@ export const ProfileScreen: React.FC = () => {
               value={roleLabel}
               isLast
             />
+          </View>
+
+          {/* Account & Security */}
+          <Text style={styles.sectionHeader}>ACCOUNT & SECURITY</Text>
+          <View style={styles.card}>
+            <TouchableOpacity
+              style={styles.actionRow}
+              onPress={() => navigation.navigate('ChangePassword')}
+              activeOpacity={0.7}
+            >
+              <View style={styles.infoIconWrap}>
+                <LockIcon />
+              </View>
+              <View style={styles.infoTextWrap}>
+                <Text style={styles.actionTitle}>Change Password</Text>
+                <Text style={styles.infoLabel}>Update your login password</Text>
+              </View>
+              <Text style={styles.chevron}>›</Text>
+            </TouchableOpacity>
           </View>
 
           <Text style={styles.footerText}>RPC Orbit Employee Portal</Text>
@@ -430,6 +460,28 @@ const iconStyles = StyleSheet.create({
     borderTopWidth: 1.6,
     borderRightWidth: 1.6,
     transform: [{ rotate: '45deg' }],
+  },
+  lockShackle: {
+    width: 9,
+    height: 6,
+    borderWidth: 1.6,
+    borderBottomWidth: 0,
+    borderTopLeftRadius: 5,
+    borderTopRightRadius: 5,
+    marginBottom: -1,
+  },
+  lockBody: {
+    width: 14,
+    height: 10.5,
+    borderWidth: 1.6,
+    borderRadius: 2.5,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  lockDot: {
+    width: 3,
+    height: 3,
+    borderRadius: 1.5,
   },
 });
 
@@ -666,6 +718,24 @@ const styles = StyleSheet.create({
   infoValueMuted: {
     color: '#94A3B8',
     fontWeight: '500',
+  },
+  actionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 14,
+  },
+  actionTitle: {
+    fontSize: 14.5,
+    fontWeight: '600',
+    color: '#0F172A',
+    marginBottom: 2,
+  },
+  chevron: {
+    fontSize: 22,
+    color: '#94A3B8',
+    fontWeight: '500',
+    marginLeft: 4,
   },
   footerText: {
     textAlign: 'center',

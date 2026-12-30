@@ -41,6 +41,7 @@ export class EmployeesService {
         fullName: dto.fullName,
         loginEmail: email,
         passwordHash,
+        mustChangePassword: true,
         role: dto.role,
         departmentId: dto.departmentId,
         designationId: dto.designationId,

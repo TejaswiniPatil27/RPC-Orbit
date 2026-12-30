@@ -2,7 +2,7 @@ import { Body, Controller, Delete, Get, Post, Req, UseGuards } from '@nestjs/com
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Request } from 'express';
 import { AuthService } from './auth.service';
-import { LoginDto, ChangePasswordDto, RegisterFcmTokenDto } from './dto/login.dto';
+import { LoginDto, SetPasswordDto, ChangePasswordDto, RegisterFcmTokenDto } from './dto/login.dto';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { CurrentUser, AuthUser } from '../common/decorators/current-user.decorator';
 
@@ -21,6 +21,13 @@ export class AuthController {
   @Get('me')
   getMe(@CurrentUser() user: AuthUser) {
     return this.authService.getMe(user.id);
+  }
+
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard)
+  @Post('set-password')
+  setPassword(@CurrentUser() user: AuthUser, @Body() dto: SetPasswordDto) {
+    return this.authService.setPassword(user.id, dto);
   }
 
   @ApiBearerAuth()

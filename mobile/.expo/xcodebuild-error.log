@@ -1,7 +1,0 @@
-2026-12-15 20:29:10.606 xcodebuild[10156:111982]  DVTDeveloperAccountManager: Failed to load credentials for tejaswinikotagi327@gmail.com: Error Domain=DVTDeveloperAccountCredentialsError Code=0 "Invalid credentials in keychain for tejaswinikotagi327@gmail.com, missing Xcode-Token" UserInfo={NSLocalizedDescription=Invalid credentials in keychain for tejaswinikotagi327@gmail.com, missing Xcode-Token}
-** BUILD FAILED **
-
-
-The following build commands failed:
-	Building workspace RPCOrbit with scheme RPCOrbit and configuration Debug
-(1 failure)

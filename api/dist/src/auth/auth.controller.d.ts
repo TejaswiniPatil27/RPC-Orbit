@@ -1,6 +1,6 @@
 import { Request } from 'express';
 import { AuthService } from './auth.service';
-import { LoginDto, ChangePasswordDto, RegisterFcmTokenDto } from './dto/login.dto';
+import { LoginDto, SetPasswordDto, ChangePasswordDto, RegisterFcmTokenDto } from './dto/login.dto';
 import { AuthUser } from '../common/decorators/current-user.decorator';
 export declare class AuthController {
     private readonly authService;
@@ -18,6 +18,7 @@ export declare class AuthController {
             shiftStartTime: string;
             shiftEndTime: string;
             isWfhDefault: boolean;
+            mustChangePassword: boolean;
         };
     }>;
     getMe(user: AuthUser): Promise<{
@@ -41,6 +42,8 @@ export declare class AuthController {
         employeeCode: string;
         loginEmail: string;
         fullName: string;
+        mustChangePassword: boolean;
+        passwordChangedAt: Date | null;
         role: import(".prisma/client").$Enums.UserRole;
         joiningDate: Date;
         employmentType: import(".prisma/client").$Enums.EmploymentType;
@@ -59,6 +62,23 @@ export declare class AuthController {
             status: import(".prisma/client").$Enums.MailboxStatus;
         }[];
     } | null>;
+    setPassword(user: AuthUser, dto: SetPasswordDto): Promise<{
+        message: string;
+        accessToken: string;
+        user: {
+            id: string;
+            employeeCode: string;
+            fullName: string;
+            loginEmail: string;
+            role: import(".prisma/client").$Enums.UserRole;
+            department: string | undefined;
+            designation: string | undefined;
+            shiftStartTime: string;
+            shiftEndTime: string;
+            isWfhDefault: boolean;
+            mustChangePassword: boolean;
+        };
+    }>;
     changePassword(user: AuthUser, dto: ChangePasswordDto): Promise<{
         message: string;
     }>;

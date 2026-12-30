@@ -10,6 +10,7 @@ export declare class JwtStrategy extends JwtStrategy_base {
         fullName: any;
         role: any;
         departmentId: any;
+        mustChangePassword: boolean;
     }>;
 }
 export {};

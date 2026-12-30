@@ -32,6 +32,8 @@ export declare class EmployeesService {
         loginEmail: string;
         fullName: string;
         passwordHash: string;
+        mustChangePassword: boolean;
+        passwordChangedAt: Date | null;
         role: import(".prisma/client").$Enums.UserRole;
         departmentId: string | null;
         designationId: string | null;
@@ -130,6 +132,8 @@ export declare class EmployeesService {
         employeeCode: string;
         loginEmail: string;
         fullName: string;
+        mustChangePassword: boolean;
+        passwordChangedAt: Date | null;
         role: import(".prisma/client").$Enums.UserRole;
         departmentId: string | null;
         designationId: string | null;
@@ -178,6 +182,8 @@ export declare class EmployeesService {
         employeeCode: string;
         loginEmail: string;
         fullName: string;
+        mustChangePassword: boolean;
+        passwordChangedAt: Date | null;
         role: import(".prisma/client").$Enums.UserRole;
         departmentId: string | null;
         designationId: string | null;
@@ -211,6 +217,8 @@ export declare class EmployeesService {
         employeeCode: string;
         loginEmail: string;
         fullName: string;
+        mustChangePassword: boolean;
+        passwordChangedAt: Date | null;
         role: import(".prisma/client").$Enums.UserRole;
         departmentId: string | null;
         designationId: string | null;
