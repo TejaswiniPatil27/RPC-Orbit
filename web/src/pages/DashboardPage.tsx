@@ -61,7 +61,7 @@ export const DashboardPage: React.FC = () => {
         {cards.map((c) => {
           const Icon = c.icon;
           return (
-            <div key={c.label} className="bg-white rounded-xl p-5 border border-slate-200 shadow-sm flex items-center justify-between">
+            <div key={c.label} className="bg-white rounded-xl p-4 sm:p-5 border border-slate-200 shadow-sm flex items-center justify-between gap-3">
               <div>
                 <p className="text-xs font-medium text-slate-500 uppercase tracking-wide">{c.label}</p>
                 <p className="text-3xl font-bold text-slate-900 mt-1">{c.value}</p>

@@ -85,7 +85,7 @@ export const RoleEmailsPage: React.FC = () => {
 
       {selected && (
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center p-4 z-50">
-          <form onSubmit={handleReassign} className="bg-white rounded-xl p-6 w-full max-w-md space-y-4">
+          <form onSubmit={handleReassign} className="bg-white rounded-xl p-4 sm:p-6 w-full max-w-md max-h-[90vh] overflow-y-auto space-y-4">
             <h3 className="text-lg font-bold text-slate-900">Reassign {selected.email}</h3>
             <select
               value={newEmployeeId}

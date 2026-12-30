@@ -4,6 +4,20 @@
 
 @layer base {
   html {
-    font-size: 18px;
+    font-size: 16px;
   }
+
+  @media (min-width: 1024px) {
+    html {
+      font-size: 18px;
+    }
+  }
+
+  body {
+    overflow-x: hidden;
+  }
+}
+
+.overflow-x-auto {
+  -webkit-overflow-scrolling: touch;
 }

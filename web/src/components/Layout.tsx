@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard,
   Users,
@@ -18,6 +18,7 @@ import {
   X,
   Eye,
   EyeOff,
+  Menu,
 } from 'lucide-react';
 import { api } from '../api/client';
 import { useAuth } from '../context/AuthContext';
@@ -40,6 +41,8 @@ const navItems = [
 export const Layout: React.FC = () => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [showChangePassword, setShowChangePassword] = useState(false);
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -52,9 +55,28 @@ export const Layout: React.FC = () => {
   const [pwdLoading, setPwdLoading] = useState(false);
 
   const handleLogout = () => {
+    setSidebarOpen(false);
     logout();
     navigate('/login');
   };
+
+  useEffect(() => {
+    setSidebarOpen(false);
+  }, [location.pathname]);
+
+  useEffect(() => {
+    if (!sidebarOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSidebarOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [sidebarOpen]);
 
   const resetPasswordModal = () => {
     setCurrentPassword('');
@@ -107,14 +129,38 @@ export const Layout: React.FC = () => {
   };
 
   return (
-    <div className="flex min-h-screen bg-slate-50">
-      <aside className="w-64 bg-white border-r border-slate-200 flex flex-col">
-        <div className="p-4 border-b border-slate-200 flex items-center gap-3">
-          <img src="/RPCLogo.jpg" alt="RPC Orbit" className="w-10 h-10 rounded-lg object-contain" />
-          <div>
-            <h1 className="font-bold text-rpc-navy text-lg leading-tight">RPC Orbit</h1>
-            <p className="text-xs text-slate-500">HRMS Admin Panel</p>
+    <div className="flex min-h-screen bg-slate-50 overflow-x-hidden">
+      {/* Mobile backdrop */}
+      {sidebarOpen && (
+        <div
+          className="fixed inset-0 z-40 bg-slate-900/50 lg:hidden"
+          onClick={() => setSidebarOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+
+      {/* Sidebar / Mobile drawer */}
+      <aside
+        className={`fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] bg-white border-r border-slate-200 flex flex-col transform transition-transform duration-200 ease-out lg:static lg:z-auto lg:w-64 lg:translate-x-0 ${
+          sidebarOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full'
+        }`}
+      >
+        <div className="p-4 border-b border-slate-200 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <img src="/RPCLogo.jpg" alt="RPC Orbit" className="w-10 h-10 rounded-lg object-contain shrink-0" />
+            <div className="min-w-0">
+              <h1 className="font-bold text-rpc-navy text-lg leading-tight truncate">RPC Orbit</h1>
+              <p className="text-xs text-slate-500 truncate">HRMS Admin Panel</p>
+            </div>
           </div>
+          <button
+            type="button"
+            onClick={() => setSidebarOpen(false)}
+            className="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition shrink-0"
+            aria-label="Close navigation menu"
+          >
+            <X className="w-5 h-5" />
+          </button>
         </div>
 
         <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
@@ -125,6 +171,7 @@ export const Layout: React.FC = () => {
                 key={item.to}
                 to={item.to}
                 end={item.to === '/'}
+                onClick={() => setSidebarOpen(false)}
                 className={({ isActive }) =>
                   `flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition ${
                     isActive
@@ -133,44 +180,81 @@ export const Layout: React.FC = () => {
                   }`
                 }
               >
-                <Icon className="w-4 h-4" />
-                {item.label}
+                <Icon className="w-4 h-4 shrink-0" />
+                <span className="truncate">{item.label}</span>
               </NavLink>
             );
           })}
         </nav>
 
         <div className="p-4 border-t border-slate-200 space-y-2">
-          <div className="mb-1">
-            <p className="text-sm font-semibold text-slate-800">{user?.fullName}</p>
-            <p className="text-xs text-slate-500">
+          <div className="mb-1 min-w-0">
+            <p className="text-sm font-semibold text-slate-800 truncate">{user?.fullName}</p>
+            <p className="text-xs text-slate-500 truncate">
               {user?.employeeCode} • {user?.role}
             </p>
           </div>
           <button
-            onClick={openChangePassword}
-            className="w-full flex items-center justify-center gap-2 px-3 py-2 text-sm font-medium text-rpc-navy bg-blue-50 hover:bg-blue-100 rounded-lg transition"
+            onClick={() => {
+              setSidebarOpen(false);
+              openChangePassword();
+            }}
+            className="w-full flex items-center justify-center gap-2 px-3 py-2.5 text-sm font-medium text-rpc-navy bg-blue-50 hover:bg-blue-100 rounded-lg transition"
           >
-            <KeyRound className="w-4 h-4" />
+            <KeyRound className="w-4 h-4 shrink-0" />
             Change Password
           </button>
           <button
             onClick={handleLogout}
-            className="w-full flex items-center justify-center gap-2 px-3 py-2 text-sm font-medium text-red-600 bg-red-50 hover:bg-red-100 rounded-lg transition"
+            className="w-full flex items-center justify-center gap-2 px-3 py-2.5 text-sm font-medium text-red-600 bg-red-50 hover:bg-red-100 rounded-lg transition"
           >
-            <LogOut className="w-4 h-4" />
+            <LogOut className="w-4 h-4 shrink-0" />
             Sign Out
           </button>
         </div>
       </aside>
 
-      <main className="flex-1 p-6 overflow-y-auto">
-        <Outlet />
-      </main>
+      <div className="flex-1 flex flex-col min-w-0">
+        {/* Mobile top header bar */}
+        <header className="lg:hidden sticky top-0 z-30 flex items-center justify-between gap-3 px-4 py-3 bg-white border-b border-slate-200">
+          <div className="flex items-center gap-3 min-w-0">
+            <button
+              type="button"
+              onClick={() => setSidebarOpen(true)}
+              className="p-2 -ml-2 rounded-lg text-slate-700 hover:bg-slate-100 transition shrink-0"
+              aria-label="Open navigation menu"
+            >
+              <Menu className="w-5 h-5" />
+            </button>
+            <img src="/RPCLogo.jpg" alt="RPC Orbit" className="w-8 h-8 rounded-lg object-contain shrink-0" />
+            <div className="min-w-0">
+              <p className="font-bold text-rpc-navy text-base leading-tight truncate">RPC Orbit</p>
+              <p className="text-[11px] text-slate-500 leading-tight truncate">HRMS Admin Panel</p>
+            </div>
+          </div>
+          {user?.fullName && (
+            <div
+              className="w-8 h-8 rounded-full bg-rpc-light text-rpc-navy text-xs font-bold flex items-center justify-center shrink-0"
+              title={user.fullName}
+            >
+              {user.fullName
+                .split(' ')
+                .map((n) => n[0])
+                .slice(0, 2)
+                .join('')
+                .toUpperCase()}
+            </div>
+          )}
+        </header>
+
+        <main className="flex-1 min-w-0 p-4 sm:p-5 lg:p-6 overflow-y-auto">
+          <Outlet />
+        </main>
+      </div>
 
       {showChangePassword && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4">
-          <div className="w-full max-w-md bg-white rounded-2xl shadow-xl border border-slate-200 p-6">
+          <div className="w-full max-w-md max-h-[90vh] overflow-y-auto bg-white rounded-2xl shadow-xl border border-slate-200 p-4 sm:p-6">
             <div className="flex items-center justify-between mb-5">
               <div>
                 <h2 className="text-lg font-bold text-slate-900">Change Password</h2>

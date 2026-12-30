@@ -107,7 +107,7 @@ export const SettingsPage: React.FC = () => {
 
         <div className="bg-white rounded-xl p-5 border border-slate-200 space-y-4">
           <h3 className="font-semibold text-slate-800">Departments</h3>
-          <form onSubmit={addDepartment} className="flex gap-2">
+          <form onSubmit={addDepartment} className="flex flex-col sm:flex-row gap-2">
             <input
               placeholder="New Department Name"
               value={deptName}
@@ -130,7 +130,7 @@ export const SettingsPage: React.FC = () => {
 
       {leaveRules && (
         <form onSubmit={saveLeaveRules} className="bg-white rounded-xl p-5 border border-slate-200 space-y-4">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
               <h3 className="font-semibold text-slate-800">Leave Rules &amp; Limits</h3>
               <p className="text-xs text-slate-500">Configure annual paid leave quota, medical certificate threshold, and half-day hours</p>

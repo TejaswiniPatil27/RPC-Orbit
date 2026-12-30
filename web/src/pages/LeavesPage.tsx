@@ -104,7 +104,7 @@ export const LeavesPage: React.FC = () => {
             placeholder="Holiday Name"
             value={holidayForm.name}
             onChange={(e) => setHolidayForm({ ...holidayForm, name: e.target.value })}
-            className="px-3 py-2 border rounded-lg text-sm flex-1 min-w-[200px]"
+            className="px-3 py-2 border rounded-lg text-sm w-full sm:flex-1 sm:min-w-[200px]"
           />
           <input
             type="date"

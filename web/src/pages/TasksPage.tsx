@@ -362,7 +362,7 @@ export const TasksPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="lg:col-span-7 grid grid-cols-3 gap-3">
+        <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-3 gap-3">
           {(
             [
               {
@@ -715,7 +715,7 @@ export const TasksPage: React.FC = () => {
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center p-4 z-50">
           <form
             onSubmit={handleSaveTask}
-            className="bg-white rounded-xl p-6 w-full max-w-lg space-y-4 max-h-[90vh] overflow-y-auto"
+            className="bg-white rounded-xl p-4 sm:p-6 w-full max-w-lg space-y-4 max-h-[90vh] overflow-y-auto"
           >
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-bold text-slate-900">
@@ -827,7 +827,7 @@ export const TasksPage: React.FC = () => {
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center p-4 z-40">
           <div className="bg-white rounded-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-xl">
             {/* Top Navigation Bar */}
-            <div className="sticky top-0 bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between gap-3 z-10">
+            <div className="sticky top-0 bg-white border-b border-slate-200 px-4 sm:px-6 py-3 sm:py-4 flex flex-wrap items-center justify-between gap-2 z-10">
               <div className="flex items-center gap-2.5">
                 <span className="font-mono text-xs font-bold text-rpc-navy bg-blue-50 px-2.5 py-1 rounded-md">
                   {selectedTask.taskNumber}
@@ -864,7 +864,7 @@ export const TasksPage: React.FC = () => {
               </div>
             </div>
 
-            <div className="p-6 space-y-6">
+            <div className="p-4 sm:p-6 space-y-6">
               {/* All Task Details */}
               <div className="space-y-4">
                 <h3 className="text-xl font-bold text-slate-900">{selectedTask.title}</h3>
@@ -879,7 +879,7 @@ export const TasksPage: React.FC = () => {
                   </div>
                 )}
 
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 bg-slate-50 rounded-lg p-4 border border-slate-200 text-sm">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 bg-slate-50 rounded-lg p-3.5 sm:p-4 border border-slate-200 text-sm">
                   <div>
                     <p className="text-xs text-slate-500">Priority</p>
                     <p className="font-semibold text-slate-900 mt-0.5">
@@ -977,8 +977,8 @@ export const TasksPage: React.FC = () => {
       {/* History Modal */}
       {showHistoryModal && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-xl w-full max-w-lg max-h-[80vh] flex flex-col shadow-xl">
-            <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+          <div className="bg-white rounded-xl w-full max-w-lg max-h-[85vh] flex flex-col shadow-xl">
+            <div className="px-4 sm:px-5 py-3.5 sm:py-4 border-b border-slate-200 flex items-center justify-between">
               <h3 className="text-base font-bold text-slate-900">
                 Progress History {selectedTask ? `(${selectedTask.taskNumber})` : ''}
               </h3>

@@ -101,10 +101,10 @@ export const LoginPage: React.FC = () => {
         </div>
 
         {/* Right Form Panel */}
-        <div className="flex-1 flex flex-col items-center justify-center p-6 sm:p-10 bg-[#F8FAFC]">
+        <div className="flex-1 flex flex-col items-center justify-center p-4 sm:p-10 bg-[#F8FAFC] min-w-0">
           {/* Mobile Brand Header */}
-          <div className="flex lg:hidden flex-col items-center mb-6 text-center">
-              <div className="w-28 h-28 rounded-2xl bg-white shadow-md flex items-center justify-center p-1.5 mb-3 border border-slate-100">
+          <div className="flex lg:hidden flex-col items-center mb-5 text-center">
+              <div className="w-20 h-20 sm:w-28 sm:h-28 rounded-2xl bg-white shadow-md flex items-center justify-center p-1.5 mb-3 border border-slate-100">
                 <img
                   src="/RPCLogo.jpg"
                   alt="RPC Orbit Logo"
@@ -118,9 +118,9 @@ export const LoginPage: React.FC = () => {
             </div>
 
             {/* Login Card */}
-            <div className="w-full max-w-md bg-white rounded-3xl shadow-[0_20px_50px_-15px_rgba(11,59,117,0.12)] border border-slate-100 p-8 sm:p-10">
-              <div className="mb-7">
-                <h2 className="text-3xl font-bold text-slate-900 tracking-tight">Welcome back</h2>
+            <div className="w-full max-w-md bg-white rounded-2xl sm:rounded-3xl shadow-[0_20px_50px_-15px_rgba(11,59,117,0.12)] border border-slate-100 p-6 sm:p-10">
+              <div className="mb-6 sm:mb-7">
+                <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">Welcome back</h2>
                 <p className="text-sm text-slate-500 mt-1.5">Sign in to continue</p>
               </div>
 
@@ -143,7 +143,7 @@ export const LoginPage: React.FC = () => {
                       placeholder="e.g. surekha.kotagi@rpc.com or EMP-004"
                       value={identifier}
                       onChange={(e) => setIdentifier(e.target.value)}
-                      className="w-full pl-11 pr-4 py-3 rounded-full border border-slate-200 bg-slate-50/50 text-slate-800 placeholder:text-slate-400 focus:bg-white focus:border-rpc-blue focus:ring-2 focus:ring-rpc-blue/20 focus:outline-none text-sm transition"
+                      className="w-full pl-11 pr-4 py-3 rounded-full border border-slate-200 bg-slate-50/50 text-slate-800 placeholder:text-slate-400 focus:bg-white focus:border-rpc-blue focus:ring-2 focus:ring-rpc-blue/20 focus:outline-none text-base sm:text-sm transition"
                     />
                   </div>
                 </div>
@@ -158,7 +158,7 @@ export const LoginPage: React.FC = () => {
                       placeholder="Enter your password"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
-                      className="w-full pl-11 pr-11 py-3 rounded-full border border-slate-200 bg-slate-50/50 text-slate-800 placeholder:text-slate-400 focus:bg-white focus:border-rpc-blue focus:ring-2 focus:ring-rpc-blue/20 focus:outline-none text-sm transition"
+                      className="w-full pl-11 pr-11 py-3 rounded-full border border-slate-200 bg-slate-50/50 text-slate-800 placeholder:text-slate-400 focus:bg-white focus:border-rpc-blue focus:ring-2 focus:ring-rpc-blue/20 focus:outline-none text-base sm:text-sm transition"
                     />
                     <button
                       type="button"

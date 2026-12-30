@@ -90,7 +90,7 @@ export const AttendancePage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h2 className="text-2xl font-bold text-slate-900">Attendance &amp; Geofencing</h2>
           <p className="text-sm text-slate-500">Office Geofence, Live WFH GPS logs &amp; Daily Work Status</p>
@@ -99,7 +99,7 @@ export const AttendancePage: React.FC = () => {
           type="date"
           value={date}
           onChange={(e) => setDate(e.target.value)}
-          className="px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white"
+          className="px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white w-full sm:w-auto"
         />
       </div>
 
@@ -164,7 +164,7 @@ export const AttendancePage: React.FC = () => {
           ) : (
             <div className="space-y-3">
               {corrections.map((c) => (
-                <div key={c.id} className="p-3 border rounded-lg flex items-center justify-between">
+                <div key={c.id} className="p-3 border rounded-lg flex flex-wrap items-center justify-between gap-2">
                   <div className="text-sm">
                     <p className="font-medium">{c.employee?.fullName}</p>
                     <p className="text-xs text-slate-500">
@@ -193,7 +193,7 @@ export const AttendancePage: React.FC = () => {
             {geofences.map((gf) => (
               <li
                 key={gf.id}
-                className={`flex items-center justify-between gap-2 py-1.5 px-2 rounded border-b border-slate-100 ${
+                className={`flex flex-wrap items-center justify-between gap-2 py-1.5 px-2 rounded border-b border-slate-100 ${
                   editingGfId === gf.id ? 'bg-blue-50/70' : ''
                 }`}
               >
@@ -234,13 +234,13 @@ export const AttendancePage: React.FC = () => {
           {gfError && (
             <p className="text-xs text-rose-600 bg-rose-50 px-3 py-1.5 rounded">{gfError}</p>
           )}
-          <form onSubmit={saveGeofence} className="grid grid-cols-2 gap-2 pt-2">
+          <form onSubmit={saveGeofence} className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
             <input
               required
               placeholder="Location Name"
               value={gfForm.name}
               onChange={(e) => setGfForm({ ...gfForm, name: e.target.value })}
-              className="col-span-2 px-3 py-1.5 border rounded text-sm"
+              className="sm:col-span-2 px-3 py-1.5 border rounded text-sm"
             />
             <input
               required

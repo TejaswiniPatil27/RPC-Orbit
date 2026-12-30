@@ -249,7 +249,7 @@ export const EmployeesPage: React.FC = () => {
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center p-4 z-50">
           <form
             onSubmit={handleSave}
-            className="bg-white rounded-xl p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto space-y-4"
+            className="bg-white rounded-xl p-4 sm:p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto space-y-4"
           >
             <h3 className="text-lg font-bold text-slate-900">
               {isEditMode ? `Edit Employee (${editingEmployee?.employeeCode})` : 'Add New Employee'}
@@ -440,7 +440,7 @@ export const EmployeesPage: React.FC = () => {
                 />
               </div>
 
-              <div className="flex items-center gap-6 pt-5">
+              <div className="flex flex-wrap items-center gap-4 sm:gap-6 pt-2 sm:pt-5">
                 <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
                   <input
                     type="checkbox"
@@ -505,7 +505,7 @@ export const EmployeesPage: React.FC = () => {
 
       {exitTarget && (
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center p-4 z-50">
-          <form onSubmit={handleExit} className="bg-white rounded-xl p-6 w-full max-w-md space-y-4">
+          <form onSubmit={handleExit} className="bg-white rounded-xl p-4 sm:p-6 w-full max-w-md max-h-[90vh] overflow-y-auto space-y-4">
             <h3 className="text-lg font-bold text-slate-900">
               Process Exit: {exitTarget.fullName} ({exitTarget.employeeCode})
             </h3>

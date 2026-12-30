@@ -108,13 +108,13 @@ export const AuditLogsPage: React.FC = () => {
         </button>
       </div>
 
-      <div className="bg-white rounded-xl border border-slate-200 p-4 grid grid-cols-1 md:grid-cols-6 gap-3">
+      <div className="bg-white rounded-xl border border-slate-200 p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
         <input
           type="text"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search actor, action, ID..."
-          className="md:col-span-2 px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-rpc-blue"
+          className="sm:col-span-2 lg:col-span-2 px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-rpc-blue"
         />
         <select
           value={entityType}
@@ -240,8 +240,8 @@ export const AuditLogsPage: React.FC = () => {
 
       {selectedLog && (
         <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl border border-slate-200 max-w-4xl w-full max-h-[85vh] flex flex-col shadow-xl">
-            <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+          <div className="bg-white rounded-xl border border-slate-200 max-w-4xl w-full max-h-[90vh] flex flex-col shadow-xl">
+            <div className="px-4 sm:px-5 py-3.5 sm:py-4 border-b border-slate-200 flex items-center justify-between gap-2 shrink-0">
               <div>
                 <h3 className="font-bold text-slate-900">
                   {selectedLog.action} • {selectedLog.entityType}
@@ -255,7 +255,7 @@ export const AuditLogsPage: React.FC = () => {
                 Close
               </button>
             </div>
-            <div className="p-5 overflow-y-auto grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="p-4 sm:p-5 overflow-y-auto grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <h4 className="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-2">
                   Before

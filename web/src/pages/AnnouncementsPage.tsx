@@ -204,7 +204,7 @@ export const AnnouncementsPage: React.FC = () => {
 
       {/* Filters */}
       <div className="bg-white p-4 rounded-xl border border-slate-200 flex flex-wrap items-center gap-3">
-        <div className="relative flex-1 min-w-[220px]">
+        <div className="relative w-full sm:flex-1 sm:min-w-[220px]">
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
@@ -264,7 +264,7 @@ export const AnnouncementsPage: React.FC = () => {
                 }`}
               >
                 <div className="flex flex-wrap items-start justify-between gap-4">
-                  <div className="space-y-1.5 flex-1 min-w-[260px]">
+                  <div className="space-y-1.5 w-full min-w-0 sm:flex-1 sm:min-w-[260px]">
                     <div className="flex flex-wrap items-center gap-2">
                       {item.isPinned && (
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-semibold rounded-full bg-blue-50 text-blue-700 border border-blue-200">
@@ -360,8 +360,8 @@ export const AnnouncementsPage: React.FC = () => {
       {/* Create / Edit Modal */}
       {modalOpen && (
         <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-lg overflow-hidden">
-            <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+          <div className="bg-white rounded-2xl shadow-xl w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden">
+            <div className="px-4 sm:px-6 py-4 border-b border-slate-200 flex items-center justify-between shrink-0">
               <h2 className="text-lg font-bold text-slate-900">
                 {editing ? 'Edit Announcement' : 'Broadcast New Announcement'}
               </h2>
@@ -373,7 +373,7 @@ export const AnnouncementsPage: React.FC = () => {
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="p-6 space-y-4">
+            <form onSubmit={handleSubmit} className="p-4 sm:p-6 space-y-4 overflow-y-auto">
               {errorMsg && (
                 <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700">
                   {errorMsg}
@@ -410,7 +410,7 @@ export const AnnouncementsPage: React.FC = () => {
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
                     Priority
