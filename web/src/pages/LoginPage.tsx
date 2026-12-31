@@ -1,14 +1,20 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Mail, Lock, Eye, EyeOff, ArrowRight } from 'lucide-react';
+import { Mail, Lock, Eye, EyeOff, ArrowRight, Smartphone, Download } from 'lucide-react';
 import { api } from '../api/client';
 import { useAuth } from '../context/AuthContext';
+
+const ANDROID_APP_URL = (
+  import.meta.env.VITE_ANDROID_APP_URL ||
+  'https://play.google.com/store/apps/details?id=com.rpcorbit.app'
+).trim();
 
 export const LoginPage: React.FC = () => {
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
+  const [installNotice, setInstallNotice] = useState('');
   const [loading, setLoading] = useState(false);
   const { setSession } = useAuth();
   const navigate = useNavigate();
@@ -180,6 +186,40 @@ export const LoginPage: React.FC = () => {
                   {!loading && <ArrowRight className="w-4 h-4" />}
                 </button>
               </form>
+
+              <div className="mt-6 pt-6 border-t border-slate-100">
+                {ANDROID_APP_URL ? (
+                  <a
+                    href={ANDROID_APP_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-full py-3 px-6 rounded-full border border-slate-200 bg-slate-50/70 hover:bg-rpc-light hover:border-rpc-blue/40 text-rpc-navy font-semibold text-sm transition flex items-center justify-center gap-2.5"
+                  >
+                    <Smartphone className="w-4 h-4 text-rpc-blue" />
+                    <span>Install Android App</span>
+                    <Download className="w-4 h-4 text-slate-400" />
+                  </a>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setInstallNotice(
+                        'Android closed testing link is not configured yet.',
+                      )
+                    }
+                    className="w-full py-3 px-6 rounded-full border border-slate-200 bg-slate-50/70 hover:bg-rpc-light hover:border-rpc-blue/40 text-rpc-navy font-semibold text-sm transition flex items-center justify-center gap-2.5"
+                  >
+                    <Smartphone className="w-4 h-4 text-rpc-blue" />
+                    <span>Install Android App</span>
+                    <Download className="w-4 h-4 text-slate-400" />
+                  </button>
+                )}
+                {installNotice && (
+                  <p className="mt-2.5 text-center text-xs text-slate-500">
+                    {installNotice}
+                  </p>
+                )}
+              </div>
             </div>
           </div>
         </div>

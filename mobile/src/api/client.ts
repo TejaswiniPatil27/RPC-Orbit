@@ -3,7 +3,13 @@ import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+const PRODUCTION_API_URL = 'https://api.rpcorbit.com/api/v1';
+
 function getDefaultApiUrl(): string {
+  if (!__DEV__) {
+    return PRODUCTION_API_URL;
+  }
+
   // In Expo Go / dev builds on a physical device, derive the host machine's LAN IP from Metro's hostUri.
   const hostUri =
     Constants.expoConfig?.hostUri ??
